@@ -1,19 +1,25 @@
 "use client";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import QRCode from "qrcode";
+import LangToggle from "@/components/LangToggle";
+import { Cup } from "@/components/Art";
+import { useLang } from "@/components/LangProvider";
 import { useNow } from "@/lib/useNow";
-import { BRAND } from "@/lib/config";
-import { canUndo, waitMinutes, type Order } from "@/lib/status";
+import { canUndo, MAX_RINGS, waitMinutes, type Action, type Order } from "@/lib/status";
 
 type O = Order & { token: string };
 type Data = { cafe: { name: string; warn: number }; now: string; orders: O[] };
+type Tab = "active" | "served" | "cancelled";
 
 export default function Board({ slug }: { slug: string }) {
+  const { t } = useLang();
   const [data, setData] = useState<Data | null>(null);
   const [authed, setAuthed] = useState<boolean | null>(null);
   const [offset, setOffset] = useState(0);
   const [shown, setShown] = useState<{ o: O; qr: string } | null>(null);
   const [busy, setBusy] = useState(false);
+  const [tab, setTab] = useState<Tab>("active");
+  const [q, setQ] = useState("");
   const now = useNow();
 
   const load = useCallback(async () => {
@@ -23,10 +29,19 @@ export default function Board({ slug }: { slug: string }) {
       if (r.ok) { const d: Data = await r.json(); setOffset(new Date(d.now).getTime() - Date.now()); setData(d); setAuthed(true); }
     } catch {}
   }, [slug]);
-  useEffect(() => { load(); const t = setInterval(load, 3000); return () => clearInterval(t); }, [load]);
+  useEffect(() => { load(); const i = setInterval(load, 3000); return () => clearInterval(i); }, [load]);
 
-  async function act(id: string, action: string) {
-    setData((d) => d && action !== "undo" ? { ...d, orders: d.orders.map((o) => o.id === id ? { ...o, status: action === "ready" ? "ready" : "delivered", prev_status: o.status, last_action_at: new Date().toISOString() } as O : o).filter((o) => o.status !== "delivered" || action !== "delivered" ? true : false) } : d);
+  async function act(id: string, action: Action) {
+    const iso = new Date().toISOString();
+    setData((d) => d && action !== "undo" ? { ...d, orders: d.orders.map((o) => {
+      if (o.id !== id) return o;
+      if (action === "ready") return { ...o, status: "ready", prev_status: o.status, last_action_at: iso, rings: Math.max(1, o.rings ?? 0) } as O;
+      if (action === "delivered") return { ...o, status: "delivered", prev_status: o.status, last_action_at: iso } as O;
+      if (action === "cancel") return { ...o, status: "cancelled", prev_status: o.status, last_action_at: iso } as O;
+      if (action === "ring") return { ...o, rings: Math.min((o.rings ?? 0) + 1, MAX_RINGS) } as O;
+      if (action === "reopen") return { ...o, status: o.status === "delivered" ? "ready" : "preparing", prev_status: null, last_action_at: iso } as O;
+      return o;
+    }) } : d);
     await fetch(`/api/b/${slug}/orders/${id}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action }) });
     load();
   }
@@ -34,40 +49,73 @@ export default function Board({ slug }: { slug: string }) {
     if (busy) return; setBusy(true);
     try {
       const r = await fetch(`/api/b/${slug}/orders`, { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
-      if (r.ok) { const o: O = await r.json(); setShown({ o, qr: await QRCode.toDataURL(`${location.origin}/o/${o.token}`, { margin: 1, width: 640 }) }); load(); }
+      if (r.ok) { const o: O = await r.json(); setShown({ o, qr: await QRCode.toDataURL(`${location.origin}/o/${o.token}`, { margin: 1, width: 640 }) }); setTab("active"); load(); }
     } finally { setBusy(false); }
   }
 
-  if (authed === null) return <main className="grid min-h-dvh place-items-center text-muted">…</main>;
+  const all = data?.orders;
+  const match = useCallback((o: O) => !q.trim() || String(o.receipt_number).includes(q.trim().replace(/^#/, "")), [q]);
+  const lists = useMemo(() => {
+    const a = (all ?? []).filter(match);
+    return {
+      prep: a.filter((o) => o.status === "preparing"), ready: a.filter((o) => o.status === "ready"),
+      served: a.filter((o) => o.status === "delivered").sort((x, y) => y.receipt_number - x.receipt_number),
+      cancelled: a.filter((o) => o.status === "cancelled").sort((x, y) => y.receipt_number - x.receipt_number),
+      counts: { active: (all ?? []).filter((o) => o.status === "preparing" || o.status === "ready").length, served: (all ?? []).filter((o) => o.status === "delivered").length, cancelled: (all ?? []).filter((o) => o.status === "cancelled").length },
+    };
+  }, [all, match]);
+
+  if (authed === null) return <main className="grid min-h-dvh place-items-center"><Cup className="size-20 pulse" /></main>;
   if (!authed) return <Login slug={slug} onDone={load} />;
   if (!data) return null;
 
-  const t = now + offset;
-  const prep = data.orders.filter((o) => o.status === "preparing");
-  const ready = data.orders.filter((o) => o.status === "ready");
+  const tNow = now + offset;
+  const tabs: [Tab, string, number][] = [["active", t.tabActive, lists.counts.active], ["served", t.tabServed, lists.counts.served], ["cancelled", t.tabCancelled, lists.counts.cancelled]];
 
   return (
-    <main className="flex min-h-dvh flex-col p-3 md:p-5">
-      <header className="mb-3 flex items-center justify-between gap-3">
-        <h1 className="text-xl font-extrabold">{BRAND.name}</h1>
-        <div className="flex items-center gap-3"><a className="px-3 py-3 font-bold underline" href={`/admin/stats/${slug}`}>الإحصائيات</a><button className="btn min-w-48" disabled={busy} onClick={newOrder}>＋ طلب جديد</button></div>
+    <main className="flex min-h-dvh flex-col gap-3 p-3 md:p-5">
+      <header className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-2"><Cup className="size-10" /><h1 className="text-2xl font-extrabold">{t.brand}</h1></div>
+        <div className="flex items-center gap-2">
+          <LangToggle />
+          <a className="px-3 py-3 font-bold underline" href={`/admin/stats/${slug}`}>{t.stats}</a>
+          <button className="btn min-w-48" disabled={busy} onClick={newOrder}>{t.newOrder}</button>
+        </div>
       </header>
-      <div className="grid flex-1 grid-cols-1 gap-3 md:grid-cols-2">
-        <Column title="قيد التحضير" count={prep.length}>
-          {prep.map((o) => <Card key={o.id} o={o} t={t} warn={data.cafe.warn} label="جاهز ✓" onMain={() => act(o.id, "ready")} onUndo={() => act(o.id, "undo")} onCancel={() => act(o.id, "cancel")} />)}
-        </Column>
-        <Column title="جاهزة" count={ready.length}>
-          {ready.map((o) => <Card key={o.id} o={o} t={t} warn={999} label="تم التسليم" onMain={() => act(o.id, "delivered")} onUndo={() => act(o.id, "undo")} />)}
-        </Column>
+      <div className="flex flex-wrap items-center gap-2">
+        <div role="tablist" className="flex gap-1 rounded-full border-2 border-line bg-card p-1">
+          {tabs.map(([k, l, n]) => (
+            <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={`min-h-11 rounded-full px-4 font-bold transition ${tab === k ? "bg-accent text-accent-fg" : ""}`}>{l} <span className="opacity-70">{n}</span></button>
+          ))}
+        </div>
+        <input value={q} onChange={(e) => setQ(e.target.value)} inputMode="numeric" placeholder={t.search} aria-label={t.search} className="min-h-11 min-w-0 flex-1 rounded-full border-2 border-line bg-card px-4 md:max-w-xs" />
       </div>
+
+      {tab === "active" ? (
+        <div className="grid flex-1 grid-cols-1 gap-3 md:grid-cols-2">
+          <Column title={t.colPrep} count={lists.prep.length} tone="prep" empty={q ? t.noMatch : t.empty}>
+            {lists.prep.map((o) => <Card key={o.id} o={o} tNow={tNow} warn={data.cafe.warn} onUndo={() => act(o.id, "undo")} onCancel={() => act(o.id, "cancel")} main={{ label: t.btnReady, cls: "btn-ok", run: () => act(o.id, "ready") }} />)}
+          </Column>
+          <Column title={t.colReady} count={lists.ready.length} tone="ready" empty={q ? t.noMatch : t.empty}>
+            {lists.ready.map((o) => <Card key={o.id} o={o} tNow={tNow} warn={999} onUndo={() => act(o.id, "undo")} onRing={() => act(o.id, "ring")} main={{ label: t.btnDelivered, cls: "", run: () => act(o.id, "delivered") }} />)}
+          </Column>
+        </div>
+      ) : (
+        <Column title={tab === "served" ? t.tabServed : t.tabCancelled} count={(tab === "served" ? lists.served : lists.cancelled).length} tone="served" empty={q ? t.noMatch : t.empty}>
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
+            {(tab === "served" ? lists.served : lists.cancelled).map((o) => <Card key={o.id} o={o} tNow={tNow} warn={999} frozen onUndo={() => {}} main={{ label: t.reopen, cls: "btn-ghost", run: () => act(o.id, "reopen") }} />)}
+          </div>
+        </Column>
+      )}
+
       {shown && (
-        <div className="fixed inset-0 z-10 grid place-items-center bg-black/70 p-4" role="dialog" aria-modal="true">
-          <div className="w-full max-w-md rounded-3xl bg-white p-6 text-center text-black">
-            <p className="text-6xl font-extrabold" dir="ltr">#{shown.o.receipt_number}</p>
+        <div className="fixed inset-0 z-10 grid place-items-center bg-black/70 p-4 backdrop-blur-sm" role="dialog" aria-modal="true">
+          <div className="pop w-full max-w-md rounded-[2rem] bg-white p-6 text-center text-black">
+            <p className="text-6xl font-extrabold tabular-nums" dir="ltr">#{shown.o.receipt_number}</p>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={shown.qr} alt={`رمز QR للطلب ${shown.o.receipt_number}`} className="mx-auto my-3 w-full max-w-72" />
-            <p className="mb-3 text-sm">يمسحه العميل لتتبّع طلبه</p>
-            <button className="btn w-full" onClick={() => setShown(null)}>تم</button>
+            <img src={shown.qr} alt={t.qrAlt(shown.o.receipt_number)} className="mx-auto my-3 w-full max-w-72" />
+            <p className="mb-3 text-sm">{t.qrHint}</p>
+            <button className="btn w-full" onClick={() => setShown(null)}>{t.done}</button>
           </div>
         </div>
       )}
@@ -75,45 +123,60 @@ export default function Board({ slug }: { slug: string }) {
   );
 }
 
-function Column({ title, count, children }: { title: string; count: number; children: React.ReactNode }) {
-  return <section className="rounded-3xl border-2 border-line p-3"><h2 className="mb-3 text-lg font-bold">{title} <span className="text-muted">({count})</span></h2><div className="flex flex-col gap-3">{children}</div></section>;
+function Column({ title, count, tone, empty, children }: { title: string; count: number; tone: "prep" | "ready" | "served"; empty: string; children: React.ReactNode }) {
+  const dot = tone === "ready" ? "bg-ok" : tone === "prep" ? "bg-warn" : "bg-muted";
+  return (
+    <section className="card p-3">
+      <h2 className="mb-3 flex items-center gap-2 text-lg font-extrabold"><span className={`size-3 rounded-full ${dot}`} aria-hidden="true" />{title}<span className="rounded-full bg-line px-2 text-sm tabular-nums">{count}</span></h2>
+      {count === 0 ? <p className="py-8 text-center text-muted">{empty}</p> : <div className="flex flex-col gap-3">{children}</div>}
+    </section>
+  );
 }
 
-function Card({ o, t, warn, label, onMain, onUndo, onCancel }: { o: O; t: number; warn: number; label: string; onMain: () => void; onUndo: () => void; onCancel?: () => void }) {
-  const mins = waitMinutes(o.created_at, new Date(t));
-  const late = mins >= warn;
-  const undo = canUndo(o, new Date(t));
+function Card({ o, tNow, warn, main, onUndo, onCancel, onRing, frozen }: { o: O; tNow: number; warn: number; main: { label: string; cls: string; run: () => void }; onUndo: () => void; onCancel?: () => void; onRing?: () => void; frozen?: boolean }) {
+  const { t } = useLang();
+  const mins = waitMinutes(o.created_at, new Date(tNow), frozen ? (o.ready_at ?? o.last_action_at) : null);
+  const late = !frozen && mins >= warn;
+  const undo = !frozen && canUndo(o, new Date(tNow));
+  const rang = Math.max(0, (o.rings ?? 0) - 1);
   return (
-    <div className={`rounded-2xl bg-card p-3 shadow-sm ${late ? "border-2 border-warn" : "border border-line"}`}>
+    <div className={`card-in rounded-2xl bg-card p-3 ${late ? "glow border-2 border-warn" : "border border-line"} ${o.status === "ready" ? "border-s-8 border-s-ok" : ""}`}>
       <div className="mb-2 flex items-center justify-between">
-        <span className="text-4xl font-extrabold" dir="ltr">#{o.receipt_number}</span>
-        <span className={`rounded-full px-3 py-1 text-sm font-bold ${late ? "bg-warn text-white" : "bg-line"}`}>{late ? "⚠ " : ""}{mins} د</span>
+        <span className="text-4xl font-extrabold tabular-nums" dir="ltr">#{o.receipt_number}</span>
+        <span className={`rounded-full px-3 py-1 text-sm font-bold ${late ? "bg-warn text-white" : "bg-line"}`}>{late ? "⚠ " : ""}{t.min(mins)}</span>
       </div>
       {o.customer_name && <p className="mb-2 text-muted">{o.customer_name}</p>}
-      <div className="flex gap-2">
-        <button className="btn flex-1" onClick={onMain}>{label}</button>
-        {undo && <button className="btn btn-ghost" onClick={onUndo}>تراجع</button>}
-        {!undo && onCancel && <button className="btn btn-ghost" aria-label="إلغاء الطلب" onClick={() => confirm("إلغاء الطلب؟") && onCancel()}>✕</button>}
+      {rang > 0 && <p className="mb-2 text-sm font-bold text-warn">🔔 {t.rang(rang)}</p>}
+      <div className="flex flex-wrap gap-2">
+        <button className={`btn flex-1 ${main.cls}`} onClick={main.run}>{main.label}</button>
+        {onRing && <button className="btn btn-amber" onClick={onRing}>{t.ring}</button>}
+        {undo && <button className="btn btn-ghost" onClick={onUndo}>{t.undo}</button>}
+        {!undo && onCancel && <button className="btn btn-ghost" aria-label={t.cancelAria} onClick={() => confirm(t.cancelConfirm) && onCancel()}>✕</button>}
       </div>
     </div>
   );
 }
 
 function Login({ slug, onDone }: { slug: string; onDone: () => void }) {
-  const [pin, setPin] = useState(""); const [err, setErr] = useState("");
+  const { t } = useLang();
+  const [pin, setPin] = useState(""); const [err, setErr] = useState(""); const [shake, setShake] = useState(0);
   async function submit(p: string) {
     const r = await fetch(`/api/b/${slug}/login`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ pin: p }) });
-    if (r.ok) onDone(); else { setErr(r.status === 429 ? "محاولات كثيرة، انتظر دقيقة" : "الرمز غير صحيح"); setPin(""); }
+    if (r.ok) onDone(); else { setErr(r.status === 429 ? t.tooMany : t.badPin); setPin(""); setShake((n) => n + 1); }
   }
   function press(d: string) { if (pin.length >= 4) return; const p = pin + d; setPin(p); setErr(""); if (p.length === 4) submit(p); }
   return (
-    <main className="grid min-h-dvh place-items-center p-6">
+    <main className="relative grid min-h-dvh place-items-center p-6">
+      <LangToggle className="absolute end-3 top-3" />
       <div className="w-full max-w-xs text-center">
-        <h1 className="mb-4 text-2xl font-extrabold">رمز الموظف</h1>
-        <p className="mb-4 text-4xl tracking-[0.5em]" dir="ltr" aria-live="polite">{"●".repeat(pin.length)}{"○".repeat(4 - pin.length)}</p>
-        <p className="mb-2 min-h-6 text-warn" role="alert">{err}</p>
+        <div className="float"><Cup className="mx-auto size-20" /></div>
+        <h1 className="fade-up my-3 text-2xl font-extrabold">{t.pinTitle}</h1>
+        <div key={shake} className={`mb-2 flex justify-center gap-3 ${shake ? "shake" : ""}`} dir="ltr" aria-live="polite">
+          {[0, 1, 2, 3].map((i) => <span key={i} className={`size-5 rounded-full border-2 border-accent transition ${i < pin.length ? "pop bg-accent" : ""}`} />)}
+        </div>
+        <p className="mb-2 min-h-6 font-bold text-warn" role="alert">{err}</p>
         <div className="grid grid-cols-3 gap-3" dir="ltr">
-          {["1","2","3","4","5","6","7","8","9","⌫","0"].map((d) => <button key={d} className="btn btn-ghost text-2xl" onClick={() => d === "⌫" ? setPin(pin.slice(0, -1)) : press(d)}>{d}</button>)}
+          {["1", "2", "3", "4", "5", "6", "7", "8", "9", "⌫", "0"].map((d) => <button key={d} className="btn btn-ghost bg-card text-2xl" onClick={() => d === "⌫" ? setPin(pin.slice(0, -1)) : press(d)}>{d}</button>)}
         </div>
       </div>
     </main>

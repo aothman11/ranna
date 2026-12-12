@@ -47,7 +47,7 @@ const fileStore: Store = {
   createOrder: (cafeId, bd, extra) => serial(async () => {
     const db = await load();
     const n = Math.max(0, ...db.orders.filter((o) => o.cafe_id === cafeId && o.business_date === bd).map((o) => o.receipt_number)) + 1;
-    const o: Order = { id: randomUUID(), cafe_id: cafeId, receipt_number: n, business_date: bd, customer_name: extra?.customer_name ?? null, items_text: null, status: "preparing", prev_status: null, created_at: new Date().toISOString(), scanned_at: null, ready_at: null, delivered_at: null, last_action_at: null };
+    const o: Order = { id: randomUUID(), cafe_id: cafeId, receipt_number: n, business_date: bd, customer_name: extra?.customer_name ?? null, items_text: null, status: "preparing", prev_status: null, created_at: new Date().toISOString(), scanned_at: null, ready_at: null, delivered_at: null, last_action_at: null, rings: 0 };
     db.orders.push(o); await save(db); return o;
   }),
   updateOrder: (id, patch) => serial(async () => {

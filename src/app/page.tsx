@@ -1,9 +1,14 @@
-import { BRAND } from "@/lib/config";
-export default function Home() {
+import { Cup } from "@/components/Art";
+import LangToggle from "@/components/LangToggle";
+import { getT } from "@/lib/lang";
+export default async function Home() {
+  const { t } = await getT();
   return (
-    <main className="grid min-h-dvh place-items-center p-6 text-center">
-      <div><h1 className="text-5xl font-extrabold">{BRAND.name}</h1>
-      <p className="mt-3 text-muted">امسح رمز الطلب من شاشة الكاشير لتتبّع طلبك.</p></div>
+    <main className="relative grid min-h-dvh place-items-center p-6 text-center">
+      <LangToggle className="absolute end-3 top-3" />
+      <div><div className="float"><Cup className="mx-auto size-32" /></div>
+      <h1 className="fade-up mt-4 text-6xl font-extrabold">{t.brand}</h1>
+      <p className="fade-up-2 mt-3 text-muted">{t.homeTagline}</p></div>
     </main>
   );
 }

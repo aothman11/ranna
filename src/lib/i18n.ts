@@ -1,0 +1,66 @@
+export type Lang = "ar" | "en";
+export const LANG_COOKIE = "ranna_lang";
+
+const ar = {
+  brand: "رنّة", poweredBy: "تعمل بواسطة رنّة", switchTo: "EN", switchLabel: "Switch to English",
+  homeTagline: "امسح رمز الطلب من شاشة الكاشير لتتبّع طلبك.",
+  // customer
+  notFound: "الطلب غير موجود أو انتهت صلاحيته", notFoundSub: "اطلب من الكاشير رمزًا جديدًا.", loading: "جارٍ التحميل…",
+  cancelled: (n: number) => `تم إلغاء الطلب #${n}`, deliveredTitle: (n: number) => `تم تسليم الطلب #${n}`, enjoy: "بالعافية!",
+  yourOrder: "رقم طلبك", enable: "فعّل التنبيه وتتبّع طلبي", enableHint: "سيرنّ هاتفك عندما يجهز طلبك.",
+  introTitle: "اشرب قهوتك بهدوء", introSub: "اجلس واسترخِ. نرنّ على هاتفك فور جاهزية طلبك.",
+  steps: ["استلام الطلب", "قيد التحضير", "جاهز"],
+  nextBanner: "أنت التالي! ابقَ قريبًا", nextLine: "طلبك التالي في التحضير",
+  ahead: (n: number) => `قبلك ${n} ${n === 1 ? "طلب" : n === 2 ? "طلبان" : "طلبات"}`,
+  keepOpen: "أبقِ هذه الصفحة مفتوحة", waitLabel: "مدة الانتظار",
+  readyTitle: "طلبك جاهز", readyCome: "تفضّل إلى الكاشير", waited: (t: string) => `مدة الانتظار ${t}`, ringAgain: "نناديك مرة أخرى",
+  // barista
+  pinTitle: "رمز الموظف", badPin: "الرمز غير صحيح", tooMany: "محاولات كثيرة، انتظر دقيقة",
+  newOrder: "＋ طلب جديد", stats: "الإحصائيات",
+  tabActive: "النشطة", tabServed: "تم التسليم", tabCancelled: "ملغاة",
+  colPrep: "قيد التحضير", colReady: "جاهزة", search: "ابحث برقم الطلب",
+  btnReady: "جاهز ✓", btnDelivered: "تم التسليم", undo: "تراجع", ring: "🔔 نادِ مجددًا", rang: (n: number) => `رنّ ${n} ${n === 1 ? "مرة" : "مرات"}`,
+  cancelAria: "إلغاء الطلب", cancelConfirm: "إلغاء الطلب؟", reopen: "إعادة فتح", min: (n: number) => `${n} د`,
+  empty: "لا توجد طلبات", noMatch: "لا نتائج لهذا الرقم", qrHint: "يمسحه العميل لتتبّع طلبه", qrAlt: (n: number) => `رمز QR للطلب ${n}`, done: "تم",
+  // fallback + qr page
+  enterNumber: "أدخل رقم طلبك", track: "تتبّع", numberNotFound: "لم نجد هذا الرقم اليوم. تأكد من الرقم أو اسأل الكاشير.",
+  scanToTrack: "امسح لتتبّع طلبك", enterAfter: "أدخل رقم الطلب بعد المسح", print: "اطبع",
+  // stats
+  statsTitle: "الإحصائيات", signInFirst: "سجّل الدخول برمز الموظف أولًا.", signIn: "تسجيل الدخول",
+  today: "اليوم", d7: "٧ أيام", d30: "٣٠ يومًا", period: "الفترة",
+  kOrders: "الطلبات", kAvg: "متوسط وقت التحضير", kMedian: "الوسيط", kLate: (n: number) => `تجاوزت ${n} د`, kAdoption: "استخدام التتبّع", kPeak: "ساعة الذروة",
+  byHour: "الطلبات حسب الساعة", byDay: "حسب اليوم", colDay: "اليوم", colOrders: "الطلبات", colAvg: "متوسط التحضير", noData: "لا توجد بيانات بعد.",
+  statsNote: (days: number) => `وقت التحضير = من إنشاء الطلب حتى الضغط على «جاهز». الأوقات بتوقيت الرياض. تُحفظ الأرقام فقط (بدون أسماء) لمدة ${days} يومًا.`,
+};
+
+const en: typeof ar = {
+  brand: "Ranna", poweredBy: "Powered by Ranna", switchTo: "عربي", switchLabel: "التبديل إلى العربية",
+  homeTagline: "Scan the QR on the cashier screen to track your order.",
+  notFound: "Order not found or expired", notFoundSub: "Ask the cashier for a new code.", loading: "Loading…",
+  cancelled: (n) => `Order #${n} was cancelled`, deliveredTitle: (n) => `Order #${n} delivered`, enjoy: "Enjoy!",
+  yourOrder: "Your order", enable: "Turn on alerts & track my order", enableHint: "Your phone will ring when your order is ready.",
+  introTitle: "Sit back, sip slowly", introSub: "Relax. We'll ring your phone the moment your order is ready.",
+  steps: ["Received", "Preparing", "Ready"],
+  nextBanner: "You're next! Stay close", nextLine: "Yours is next in line",
+  ahead: (n) => `${n} order${n === 1 ? "" : "s"} ahead of you`,
+  keepOpen: "Keep this page open", waitLabel: "Waiting time",
+  readyTitle: "Your order is ready", readyCome: "Please come to the counter", waited: (t) => `You waited ${t}`, ringAgain: "We're calling you again",
+  pinTitle: "Staff PIN", badPin: "Wrong PIN", tooMany: "Too many attempts, wait a minute",
+  newOrder: "+ New order", stats: "Stats",
+  tabActive: "Active", tabServed: "Served", tabCancelled: "Cancelled",
+  colPrep: "Preparing", colReady: "Ready", search: "Search by order number",
+  btnReady: "Ready ✓", btnDelivered: "Delivered", undo: "Undo", ring: "🔔 Ring again", rang: (n) => `Rang ${n} time${n === 1 ? "" : "s"}`,
+  cancelAria: "Cancel order", cancelConfirm: "Cancel this order?", reopen: "Reopen", min: (n) => `${n} min`,
+  empty: "No orders", noMatch: "No match for that number", qrHint: "The customer scans this to track their order", qrAlt: (n) => `QR code for order ${n}`, done: "Done",
+  enterNumber: "Enter your order number", track: "Track", numberNotFound: "We couldn't find that number today. Check it or ask the cashier.",
+  scanToTrack: "Scan to track your order", enterAfter: "Enter your order number after scanning", print: "Print",
+  statsTitle: "Stats", signInFirst: "Sign in with the staff PIN first.", signIn: "Sign in",
+  today: "Today", d7: "7 days", d30: "30 days", period: "Period",
+  kOrders: "Orders", kAvg: "Avg prep time", kMedian: "Median", kLate: (n) => `Over ${n} min`, kAdoption: "Tracker usage", kPeak: "Peak hour",
+  byHour: "Orders by hour", byDay: "By day", colDay: "Day", colOrders: "Orders", colAvg: "Avg prep", noData: "No data yet.",
+  statsNote: (days) => `Prep time = from order creation to the "Ready" tap. Times are Riyadh time. Only numbers are kept (no names) for ${days} days.`,
+};
+
+export const dict = { ar, en };
+export type Dict = typeof ar;
+export const dirOf = (l: Lang) => (l === "ar" ? "rtl" : "ltr");

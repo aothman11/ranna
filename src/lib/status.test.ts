@@ -64,3 +64,30 @@ describe("shouldAlertNext", () => {
     expect(shouldAlertNext(1, 0, "ready")).toBe(false);
   });
 });
+
+describe("ring again / reopen", () => {
+  const ready = { status: "ready" as const, prev_status: "preparing" as const, last_action_at: t0.toISOString(), ready_at: t0.toISOString(), rings: 1 };
+  it("ready sets rings to 1", () => { const r = applyAction(base, "ready", t0); expect("patch" in r && r.patch.rings).toBe(1); });
+  it("ring increments only while ready and keeps undo history", () => {
+    const r = applyAction(ready, "ring", t0);
+    expect("patch" in r && r.patch).toEqual({ rings: 2 });
+    expect(applyAction(base, "ring", t0)).toEqual({ error: "invalid_transition" });
+    expect(applyAction({ ...ready, status: "delivered" }, "ring", t0)).toEqual({ error: "invalid_transition" });
+  });
+  it("ring is capped", () => { const r = applyAction({ ...ready, rings: 20 }, "ring", t0); expect("patch" in r && r.patch.rings).toBe(20); });
+  it("undo ready -> preparing resets rings", () => {
+    const r = applyAction({ ...ready, rings: 3 }, "undo", new Date(t0.getTime() + 5000));
+    expect("patch" in r && r.patch.rings).toBe(0);
+  });
+  it("reopen delivered -> ready rings the customer again, any time", () => {
+    const d = { status: "delivered" as const, prev_status: null, last_action_at: null, ready_at: t0.toISOString(), rings: 1 };
+    const r = applyAction(d, "reopen", new Date(t0.getTime() + 3600_000));
+    expect("patch" in r && r.patch).toMatchObject({ status: "ready", rings: 2, delivered_at: null });
+  });
+  it("reopen cancelled -> preparing", () => {
+    const c = { status: "cancelled" as const, prev_status: "preparing" as const, last_action_at: t0.toISOString(), ready_at: null, rings: 0 };
+    const r = applyAction(c, "reopen", t0);
+    expect("patch" in r && r.patch).toMatchObject({ status: "preparing", ready_at: null });
+  });
+  it("cannot reopen an active order", () => expect(applyAction(base, "reopen", t0)).toEqual({ error: "invalid_transition" }));
+});

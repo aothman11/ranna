@@ -9,7 +9,7 @@ export async function GET(_: Request, { params }: { params: Promise<{ cafe: stri
   const cafe = await staffCafe((await params).cafe);
   if (!cafe) return json({ error: "unauthorized" }, 401);
   const orders = await getStore().listOrders(cafe.id, businessDate());
-  return json({ cafe: { name: cafe.name, warn: cafe.settings.wait_warn_min ?? DEFAULT_WAIT_WARN_MIN }, now: new Date().toISOString(), orders: orders.filter((o) => o.status === "preparing" || o.status === "ready").map(view) });
+  return json({ cafe: { name: cafe.name, warn: cafe.settings.wait_warn_min ?? DEFAULT_WAIT_WARN_MIN }, now: new Date().toISOString(), orders: orders.map(view) });
 }
 
 export async function POST(req: Request, { params }: { params: Promise<{ cafe: string }> }) {

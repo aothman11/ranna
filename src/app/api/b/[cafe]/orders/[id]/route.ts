@@ -7,7 +7,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ cafe: s
   const cafe = await staffCafe(slug);
   if (!cafe) return json({ error: "unauthorized" }, 401);
   const { action } = await req.json().catch(() => ({ action: "" }));
-  if (!["ready", "delivered", "undo", "cancel"].includes(action)) return json({ error: "bad_action" }, 400);
+  if (!["ready", "delivered", "undo", "cancel", "ring", "reopen"].includes(action)) return json({ error: "bad_action" }, 400);
   const store = getStore();
   const o = await store.getOrder(id);
   if (!o || o.cafe_id !== cafe.id) return json({ error: "not_found" }, 404);

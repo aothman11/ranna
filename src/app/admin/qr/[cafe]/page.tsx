@@ -2,12 +2,14 @@ import QRCode from "qrcode";
 import { headers } from "next/headers";
 import { getStore } from "@/lib/store";
 import { notFound } from "next/navigation";
-import { BRAND } from "@/lib/config";
+import { getT } from "@/lib/lang";
+import { Cup } from "@/components/Art";
 
 export default async function Page({ params }: { params: Promise<{ cafe: string }> }) {
   const { cafe: slug } = await params;
   const cafe = await getStore().getCafeBySlug(slug);
   if (!cafe) notFound();
+  const { t } = await getT();
   const h = await headers();
   const host = h.get("x-forwarded-host") ?? h.get("host");
   const proto = h.get("x-forwarded-proto") ?? "http";
@@ -16,12 +18,12 @@ export default async function Page({ params }: { params: Promise<{ cafe: string 
   return (
     <main className="grid min-h-dvh place-items-center p-6 text-center print:p-0">
       <div>
-        <h1 className="text-3xl font-extrabold">{BRAND.name}</h1>
-        <p className="mt-1 text-lg">امسح لتتبّع طلبك</p>
+        <Cup className="mx-auto size-16" /><h1 className="text-3xl font-extrabold">{t.brand}</h1>
+        <p className="mt-1 text-lg">{t.scanToTrack}</p>
         <div className="mx-auto my-4 w-80 bg-white" dangerouslySetInnerHTML={{ __html: svg }} />
         <p className="text-sm text-muted" dir="ltr">{url}</p>
-        <p className="mt-1 text-sm text-muted">أدخل رقم الطلب بعد المسح</p>
-        <button className="btn mt-6 print:hidden" id="p">اطبع</button>
+        <p className="mt-1 text-sm text-muted">{t.enterAfter}</p>
+        <button className="btn mt-6 print:hidden" id="p">{t.print}</button>
         <script dangerouslySetInnerHTML={{ __html: "document.getElementById('p').onclick=()=>print()" }} />
       </div>
     </main>
