@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import QRCode from "qrcode";
 import LangToggle from "@/components/LangToggle";
-import { Cup } from "@/components/Art";
+import { Cup, Mark } from "@/components/Art";
 import { useLang } from "@/components/LangProvider";
 import { useNow } from "@/lib/useNow";
 import { canUndo, MAX_RINGS, waitMinutes, type Action, type Order } from "@/lib/status";
@@ -74,8 +74,9 @@ export default function Board({ slug }: { slug: string }) {
 
   return (
     <main className="flex min-h-dvh flex-col gap-3 p-3 md:p-5">
+      <div className="sadu-edge -mx-3 -mt-3 md:-mx-5 md:-mt-5" aria-hidden="true" />
       <header className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2"><Cup className="size-10" /><h1 className="text-2xl font-extrabold">{t.brand}</h1></div>
+        <div className="flex items-center gap-2"><Mark className="size-10" /><h1 className="font-display text-3xl font-bold">{t.brand}</h1></div>
         <div className="flex items-center gap-2">
           <LangToggle />
           <a className="px-3 py-3 font-bold underline" href={`/admin/stats/${slug}`}>{t.stats}</a>
@@ -109,9 +110,9 @@ export default function Board({ slug }: { slug: string }) {
       )}
 
       {shown && (
-        <div className="fixed inset-0 z-10 grid place-items-center bg-black/70 p-4 backdrop-blur-sm" role="dialog" aria-modal="true">
+        <div className="fixed inset-0 z-10 grid place-items-center bg-[#12112f]/80 p-4" role="dialog" aria-modal="true">
           <div className="pop w-full max-w-md rounded-[2rem] bg-white p-6 text-center text-black">
-            <p className="text-6xl font-extrabold tabular-nums" dir="ltr">#{shown.o.receipt_number}</p>
+            <p className="font-display text-7xl font-bold tabular-nums" dir="ltr">#{shown.o.receipt_number}</p>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={shown.qr} alt={t.qrAlt(shown.o.receipt_number)} className="mx-auto my-3 w-full max-w-72" />
             <p className="mb-3 text-sm">{t.qrHint}</p>
@@ -127,7 +128,7 @@ function Column({ title, count, tone, empty, hint, children }: { title: string; 
   const dot = tone === "ready" ? "bg-ok" : tone === "prep" ? "bg-warn" : "bg-muted";
   return (
     <section className="card p-3">
-      <h2 className="mb-3 flex items-center gap-2 text-lg font-extrabold"><span className={`size-3 rounded-full ${dot}`} aria-hidden="true" />{title}<span className="rounded-full bg-line px-2 text-sm tabular-nums">{count}</span></h2>
+      <h2 className="font-display mb-3 flex items-center gap-2 text-xl font-bold"><span className={`size-3 rounded-full ${dot}`} aria-hidden="true" />{title}<span className="rounded-full bg-line px-2 text-sm tabular-nums">{count}</span></h2>
       {count === 0 ? <div className="py-8 text-center text-muted"><Cup className="mx-auto mb-2 size-14 opacity-50" /><p className="font-bold">{empty}</p>{hint && <p className="mt-1 text-sm">{hint}</p>}</div> : <div className="flex flex-col gap-3">{children}</div>}
     </section>
   );
@@ -141,11 +142,12 @@ function Card({ o, tNow, warn, main, onUndo, onCancel, onRing, frozen }: { o: O;
   const rang = Math.max(0, (o.rings ?? 0) - 1);
   const [sent, setSent] = useState(false);
   return (
-    <div className={`card-in rounded-2xl bg-card p-3 ${late ? "glow border-2 border-warn" : "border border-line"} ${o.status === "ready" ? "border-s-8 border-s-ok" : ""}`}>
+    <div className={`card-in rounded-2xl bg-card p-3 ${late ? "glow border-2 border-warn" : "border border-line"} ${o.status === "ready" ? "bg-[color-mix(in_srgb,var(--ok)_14%,var(--card))]" : ""}`}>
       <div className="mb-2 flex items-center justify-between">
-        <span className="flex items-center gap-2"><span className="text-4xl font-extrabold tabular-nums" dir="ltr">#{o.receipt_number}</span>{o.scanned_at && o.status !== "delivered" && o.status !== "cancelled" && <span role="img" aria-label={t.scannedAria} title={t.scannedAria} className="text-xl">📱</span>}</span>
+        <span className="flex items-center gap-2"><span className="font-display text-5xl font-bold leading-none tabular-nums" dir="ltr">#{o.receipt_number}</span>{o.scanned_at && o.status !== "delivered" && o.status !== "cancelled" && <span role="img" aria-label={t.scannedAria} title={t.scannedAria} className="text-xl">📱</span>}</span>
         <span className={`rounded-full px-3 py-1 text-sm font-bold ${late ? "bg-warn text-white" : "bg-line"}`}>{late ? "⚠ " : ""}{t.min(mins)}</span>
       </div>
+      {!frozen && warn < 900 && <div className="mb-3 h-2.5 overflow-hidden rounded-full bg-line" role="presentation"><div className="meter-fill" style={{ transform: `scaleX(${Math.min(1, mins / warn)})` }} /></div>}
       {o.customer_name && <p className="mb-2 text-muted">{o.customer_name}</p>}
       {rang > 0 && <p className="mb-2 text-sm font-bold text-warn">🔔 {t.rang(rang)}</p>}
       <div className="flex flex-wrap gap-2">
@@ -167,11 +169,11 @@ function Login({ slug, onDone }: { slug: string; onDone: () => void }) {
   }
   function press(d: string) { if (pin.length >= 6) return; setPin(pin + d); setErr(""); }
   return (
-    <main className="relative grid min-h-dvh place-items-center p-6">
+    <main className="world relative grid min-h-dvh place-items-center p-6">
       <LangToggle className="absolute end-3 top-3" />
       <div className="w-full max-w-xs text-center">
-        <div className="float"><Cup className="mx-auto size-20" /></div>
-        <h1 className="fade-up my-3 text-2xl font-extrabold">{t.pinTitle}</h1>
+        <div className="float"><Mark className="mx-auto size-20" /></div>
+        <h1 className="font-display fade-up my-3 text-3xl font-bold">{t.pinTitle}</h1>
         <div key={shake} className={`mb-2 flex justify-center gap-3 ${shake ? "shake" : ""}`} dir="ltr" aria-live="polite">
           {[0, 1, 2, 3, 4, 5].map((i) => <span key={i} className={`size-5 rounded-full border-2 border-accent transition ${i < pin.length ? "pop bg-accent" : ""}`} />)}
         </div>
