@@ -70,3 +70,5 @@ body { background:var(--bg); color:var(--fg); font-family:var(--font-body), syst
 .band { display:grid; gap:.35rem; }
 .meter-fill { height:100%; width:100%; transform-origin:left center; border-radius:999px; background:repeating-linear-gradient(90deg,var(--saffron) 0 10px,var(--red) 10px 14px); transition:transform .6s cubic-bezier(.16,1,.3,1); }
 [dir="rtl"] .meter-fill { transform-origin:right center; }
+.loom-sm { height:24px; background-size:auto 100%; }
+.loom-saffron.still { animation:none; }

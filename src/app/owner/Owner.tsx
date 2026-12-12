@@ -1,7 +1,7 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
 import LangToggle from "@/components/LangToggle";
-import { Cup } from "@/components/Art";
+import { Cup, Mark } from "@/components/Art";
 import { useLang } from "@/components/LangProvider";
 import { isNewPin, isSlug } from "@/lib/validate";
 
@@ -23,14 +23,14 @@ export default function Owner() {
   if (authed === null) return <main className="grid min-h-dvh place-items-center"><Cup className="size-20 pulse" /></main>;
   if (!authed) return <Login onDone={load} />;
   return (
-    <main className="mx-auto max-w-4xl p-4 md:p-6">
+    <main className="mx-auto max-w-4xl p-4 md:p-6"><div className="sadu-edge fixed inset-x-0 top-0 z-10" aria-hidden="true" />
       <header className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2"><Cup className="size-10" /><h1 className="text-2xl font-extrabold">{t.brand} · {t.ownerTitle}</h1></div>
+        <div className="flex items-center gap-2"><Mark className="size-10" /><h1 className="text-2xl font-bold">{t.brand} · {t.ownerTitle}</h1></div>
         <div className="flex items-center gap-2"><LangToggle /><button className="btn btn-ghost" onClick={async () => { await post("/api/owner/logout"); setAuthed(false); }}>{t.signOut}</button></div>
       </header>
       <section className="mb-4 grid grid-cols-3 gap-3" aria-label="summary">
         {[[t.summaryCafes, cafes?.length ?? 0], [t.summaryToday, cafes?.reduce((a, c) => a + c.today, 0) ?? 0], [t.summary7, cafes?.reduce((a, c) => a + c.orders7, 0) ?? 0]].map(([l, v]) => (
-          <div key={l as string} className="card fade-up p-3 text-center"><p className="text-xs text-muted">{l}</p><p className="text-3xl font-extrabold tabular-nums">{v}</p></div>
+          <div key={l as string} className="card fade-up p-3 text-center"><p className="text-xs text-muted">{l}</p><p className="font-display text-4xl font-bold tabular-nums">{v}</p></div>
         ))}
       </section>
       <AddCafe onDone={load} />
@@ -52,8 +52,8 @@ function Login({ onDone }: { onDone: () => void }) {
   return (
     <main className="relative grid min-h-dvh place-items-center p-6"><LangToggle className="absolute end-3 top-3" />
       <form onSubmit={go} className="w-full max-w-xs text-center">
-        <div className="float"><Cup className="mx-auto size-20" /></div>
-        <h1 className="my-3 text-2xl font-extrabold">{t.ownerTitle}</h1>
+        <div className="float"><Mark className="mx-auto size-20" /></div>
+        <h1 className="font-display my-3 text-3xl font-bold">{t.ownerTitle}</h1>
         <input type="password" autoComplete="current-password" value={pw} onChange={(e) => { setPw(e.target.value); setErr(""); }} aria-label={t.ownerPassword} placeholder={t.ownerPassword} className="w-full rounded-2xl border-2 border-line bg-card p-4 text-center" dir="ltr" />
         <p role="alert" className="my-2 min-h-6 font-bold text-warn">{err}</p>
         <button className="btn w-full" disabled={!pw}>{t.login}</button>

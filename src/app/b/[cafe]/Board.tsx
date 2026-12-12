@@ -128,7 +128,7 @@ function Column({ title, count, tone, empty, hint, children }: { title: string; 
   const dot = tone === "ready" ? "bg-ok" : tone === "prep" ? "bg-warn" : "bg-muted";
   return (
     <section className="card p-3">
-      <h2 className="font-display mb-3 flex items-center gap-2 text-xl font-bold"><span className={`size-3 rounded-full ${dot}`} aria-hidden="true" />{title}<span className="rounded-full bg-line px-2 text-sm tabular-nums">{count}</span></h2>
+      <h2 className="mb-3 flex items-center gap-2 text-lg font-bold"><span className={`size-3 rounded-full ${dot}`} aria-hidden="true" />{title}<span className="rounded-full bg-line px-2 text-sm tabular-nums">{count}</span></h2>
       {count === 0 ? <div className="py-8 text-center text-muted"><Cup className="mx-auto mb-2 size-14 opacity-50" /><p className="font-bold">{empty}</p>{hint && <p className="mt-1 text-sm">{hint}</p>}</div> : <div className="flex flex-col gap-3">{children}</div>}
     </section>
   );
@@ -142,7 +142,7 @@ function Card({ o, tNow, warn, main, onUndo, onCancel, onRing, frozen }: { o: O;
   const rang = Math.max(0, (o.rings ?? 0) - 1);
   const [sent, setSent] = useState(false);
   return (
-    <div className={`card-in rounded-2xl bg-card p-3 ${late ? "glow border-2 border-warn" : "border border-line"} ${o.status === "ready" ? "bg-[color-mix(in_srgb,var(--ok)_14%,var(--card))]" : ""}`}>
+    <div className={`card-in rounded-2xl p-3 ${o.status === "ready" ? "bg-[color-mix(in_srgb,var(--ok)_14%,var(--card))]" : "bg-card"} ${late ? "glow border-2 border-warn" : "border border-line"}`}>
       <div className="mb-2 flex items-center justify-between">
         <span className="flex items-center gap-2"><span className="font-display text-5xl font-bold leading-none tabular-nums" dir="ltr">#{o.receipt_number}</span>{o.scanned_at && o.status !== "delivered" && o.status !== "cancelled" && <span role="img" aria-label={t.scannedAria} title={t.scannedAria} className="text-xl">📱</span>}</span>
         <span className={`rounded-full px-3 py-1 text-sm font-bold ${late ? "bg-warn text-white" : "bg-line"}`}>{late ? "⚠ " : ""}{t.min(mins)}</span>

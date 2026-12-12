@@ -99,7 +99,7 @@ export default function Tracker({ token }: { token: string }) {
     </main>
   );
 
-  if (v.status === "delivered") return <Shell><p className="pop text-7xl" aria-hidden="true">☕</p><h1 className="font-display fade-up mt-3 text-3xl font-bold">{t.deliveredTitle(v.receipt_number)}</h1><p className="fade-up-2 mt-2 text-muted">{t.enjoy}</p>{v.cafe_slug && <a href={`/c/${v.cafe_slug}`} className="btn fade-up-3 mt-8 inline-grid place-items-center px-8">{t.trackAnother}</a>}</Shell>;
+  if (v.status === "delivered") return <Shell><Cup className="pop size-28 text-[#f2a900]" /><h1 className="font-display fade-up mt-3 text-3xl font-bold">{t.deliveredTitle(v.receipt_number)}</h1><p className="fade-up-2 mt-2 text-muted">{t.enjoy}</p><div className="fade-up-3 mt-8 grid w-full max-w-sm gap-2" aria-hidden="true"><div className="loom loom-sm loom-red" /><div className="loom loom-sm loom-saffron still" /><div className="loom loom-sm loom-red" /></div>{v.cafe_slug && <a href={`/c/${v.cafe_slug}`} className="btn fade-up-3 mt-8 inline-grid place-items-center px-8">{t.trackAnother}</a>}</Shell>;
 
   if (!started) return (
     <Shell>

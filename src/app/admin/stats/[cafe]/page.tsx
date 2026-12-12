@@ -29,9 +29,9 @@ export default async function Page({ params, searchParams }: { params: Promise<{
     [t.kLate(warn), s.latePct === null ? "—" : `${s.latePct}%`], [t.kAdoption, s.adoptionPct === null ? "—" : `${s.adoptionPct}%`], [t.kPeak, s.peakHour === null ? "—" : fmtHour(s.peakHour)],
   ];
   return (
-    <main className="mx-auto max-w-3xl p-4 md:p-6">
+    <main className="mx-auto max-w-3xl p-4 md:p-6"><div className="sadu-edge fixed inset-x-0 top-0 z-10" aria-hidden="true" />
       <header className="mb-4 flex items-center justify-between gap-3">
-        <h1 className="text-xl font-extrabold">{t.brand} · {t.statsTitle}</h1>
+        <h1 className="text-2xl font-bold">{t.brand} · {t.statsTitle}</h1>
         <nav className="flex items-center gap-2" aria-label={t.period}><LangToggle />
           {[[1, t.today], [7, t.d7], [30, t.d30]].map(([d, l]) => (
             <Link key={d} href={`?days=${d}`} aria-current={d === days} className={`rounded-full border-2 px-4 py-2 font-bold ${d === days ? "border-accent bg-accent text-accent-fg" : "border-line"}`}>{l}</Link>
@@ -39,15 +39,15 @@ export default async function Page({ params, searchParams }: { params: Promise<{
         </nav>
       </header>
       <section className="grid grid-cols-2 gap-3 md:grid-cols-3">
-        {kpis.map(([l, v]) => <div key={l} className="rounded-2xl border border-line bg-card p-4"><p className="text-sm text-muted">{l}</p><p className="text-3xl font-extrabold tabular-nums">{v}</p></div>)}
+        {kpis.map(([l, v]) => <div key={l} className="rounded-2xl border border-line bg-card p-4"><p className="text-sm text-muted">{l}</p><p className="text-3xl font-bold tabular-nums">{v}</p></div>)}
       </section>
       <section className="mt-6 rounded-2xl border border-line bg-card p-4">
         <h2 className="mb-3 font-bold">{t.byHour}</h2>
         <ol className="flex h-40 items-end gap-1" dir="ltr">
           {s.byHour.map((n, h) => (
-            <li key={h} className="flex flex-1 flex-col items-center justify-end" title={`${fmtHour(h)}: ${n}`}>
+            <li key={h} className="flex h-full flex-1 flex-col items-center justify-end" title={`${fmtHour(h)}: ${n}`}>
               <span className="text-[10px] tabular-nums">{n || ""}</span>
-              <span className={`w-full rounded-t ${h === s.peakHour ? "bg-accent" : "bg-line"}`} style={{ height: `${(n / maxH) * 100}%`, minHeight: n ? 2 : 0 }} />
+              <span className={`w-full rounded-t ${h === s.peakHour ? "bg-accent" : "bg-[color-mix(in_srgb,var(--accent)_35%,transparent)]"}`} style={{ height: `${(n / maxH) * 75}%`, minHeight: n ? 4 : 0 }} />
               <span className="mt-1 text-[10px] text-muted">{h % 3 === 0 ? h : ""}</span>
             </li>
           ))}
