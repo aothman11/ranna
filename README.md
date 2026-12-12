@@ -7,7 +7,7 @@ Spec: `SPEC.md`. Brand name lives in `src/lib/config.ts`.
 cp .env.example .env.local   # set APP_SECRET (16+ chars)
 npm install && npm run dev
 ```
-Without Supabase keys the app uses a local JSON file (`.data/`, dev/demo only). Demo cafe `demo`, PIN `1234`.
+Without Supabase keys the app uses a local JSON file (`.data/`, dev/demo only). Demo cafe `demo`, legacy PIN `1234` (dev only; new/changed PINs must be 6 digits).
 - Ring again, Served/Cancelled tabs + search, reopen, EN/AR toggle (cookie `ranna_lang`). Run `0003_rings.sql` and `0004_login_throttle.sql` too (PIN lockout shared across servers; `/api/health` shows `throttle: db` once it is in place).
 - Owner console: `/owner` (set `OWNER_PASSWORD`, 12+ chars; if unset it is disabled). Add cafes, change PINs, see per-cafe numbers; the owner can open any cafe board/stats without its PIN.
 - Owner stats: `/admin/stats/<slug>` (needs the staff PIN login). Run `0002_stats.sql` too: it keeps anonymous timings for 90 days.
@@ -16,7 +16,7 @@ Without Supabase keys the app uses a local JSON file (`.data/`, dev/demo only). 
 
 ## Deploy (Vercel + Supabase)
 1. Create a Supabase project; run `supabase/migrations/0001_init.sql` in the SQL editor.
-2. Add each cafe (multi-cafe: every cafe has its own slug, PIN, receipt numbers and QR; the customer screen shows only the Ranna brand): `node scripts/new-cafe.mjs mycafe "اسم المقهى" 1234`, then run the printed SQL in Supabase.
+2. Add each cafe (multi-cafe: every cafe has its own slug, PIN, receipt numbers and QR; the customer screen shows only the Ranna brand): `node scripts/new-cafe.mjs mycafe "اسم المقهى" 123456` (PINs are 6 digits; old 4-digit PINs still work until changed in `/owner`), then run the printed SQL in Supabase.
 3. Vercel env vars: `APP_SECRET` (random 32+ chars), `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` (server only, never `NEXT_PUBLIC_`), `CRON_SECRET`.
 4. Deploy. `vercel.json` schedules a daily purge; orders are also purged opportunistically on creation.
 5. Print `/admin/qr/<slug>` for the counter. Open `/b/<slug>` on the tablet.

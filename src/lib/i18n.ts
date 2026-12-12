@@ -31,11 +31,12 @@ const ar = {
   kOrders: "الطلبات", kAvg: "متوسط وقت التحضير", kMedian: "الوسيط", kLate: (n: number) => `تجاوزت ${n} د`, kAdoption: "استخدام التتبّع", kPeak: "ساعة الذروة",
   byHour: "الطلبات حسب الساعة", byDay: "حسب اليوم", colDay: "اليوم", colOrders: "الطلبات", colAvg: "متوسط التحضير", noData: "لا توجد بيانات بعد.",
   statsNote: (days: number) => `وقت التحضير = من إنشاء الطلب حتى الضغط على «جاهز». الأوقات بتوقيت الرياض. تُحفظ الأرقام فقط (بدون أسماء) لمدة ${days} يومًا.`,
+  confirm: "تأكيد",
   staffTitle: "دخول الموظفين", cafeCode: "رمز المقهى", goBtn: "دخول", customerNote: "عميل؟ امسح رمز QR من شاشة الكاشير.",
   serverError: "خطأ في الخادم. افتح /api/health لمعرفة الإعداد الناقص.",
   // owner console
   ownerTitle: "لوحة المالك", ownerPassword: "كلمة مرور المالك", ownerBad: "كلمة المرور غير صحيحة", ownerOff: "لوحة المالك غير مفعّلة (لم يُضبط OWNER_PASSWORD).",
-  ownerCafes: "المقاهي", addCafe: "إضافة مقهى", cafeName: "اسم المقهى", cafeSlug: "المعرّف (أحرف إنجليزية صغيرة وأرقام وشرطات)", pin4: "رمز الموظف (٤ أرقام)", generate: "توليد",
+  ownerCafes: "المقاهي", addCafe: "إضافة مقهى", cafeName: "اسم المقهى", cafeSlug: "المعرّف (أحرف إنجليزية صغيرة وأرقام وشرطات)", pin4: "رمز الموظف (٦ أرقام)", generate: "توليد",
   create: "إنشاء", slugTaken: "هذا المعرّف مستخدم", invalidFields: "تحقق من الحقول", orders7: "آخر ٧ أيام", openBoard: "فتح اللوحة", openStats: "الإحصائيات", qrPage: "رمز QR",
   resetPin: "تغيير الرمز", newPin: "الرمز الجديد", save: "حفظ", copyLink: "نسخ رابط اللوحة", copied: "تم النسخ ✓", signOut: "خروج", noCafes: "لا توجد مقاهٍ بعد", cafeCreated: "تم إنشاء المقهى. احفظ الرمز:", pinSaved: "تم تغيير الرمز ✓", login: "دخول",
 };
@@ -66,10 +67,11 @@ const en: typeof ar = {
   kOrders: "Orders", kAvg: "Avg prep time", kMedian: "Median", kLate: (n) => `Over ${n} min`, kAdoption: "Tracker usage", kPeak: "Peak hour",
   byHour: "Orders by hour", byDay: "By day", colDay: "Day", colOrders: "Orders", colAvg: "Avg prep", noData: "No data yet.",
   statsNote: (days) => `Prep time = from order creation to the "Ready" tap. Times are Riyadh time. Only numbers are kept (no names) for ${days} days.`,
+  confirm: "OK",
   staffTitle: "Staff sign-in", cafeCode: "Cafe code", goBtn: "Go", customerNote: "Customer? Scan the QR on the cashier screen.",
   serverError: "Server error. Open /api/health to see which setting is missing.",
   ownerTitle: "Owner console", ownerPassword: "Owner password", ownerBad: "Wrong password", ownerOff: "Owner console is off (OWNER_PASSWORD is not set).",
-  ownerCafes: "Cafes", addCafe: "Add a cafe", cafeName: "Cafe name", cafeSlug: "Slug (lowercase letters, digits, dashes)", pin4: "Staff PIN (4 digits)", generate: "Generate",
+  ownerCafes: "Cafes", addCafe: "Add a cafe", cafeName: "Cafe name", cafeSlug: "Slug (lowercase letters, digits, dashes)", pin4: "Staff PIN (6 digits)", generate: "Generate",
   create: "Create", slugTaken: "That slug is already taken", invalidFields: "Check the fields", orders7: "Last 7 days", openBoard: "Open board", openStats: "Stats", qrPage: "QR page",
   resetPin: "Change PIN", newPin: "New PIN", save: "Save", copyLink: "Copy board link", copied: "Copied ✓", signOut: "Sign out", noCafes: "No cafes yet", cafeCreated: "Cafe created. Save the PIN:", pinSaved: "PIN changed ✓", login: "Sign in",
 };

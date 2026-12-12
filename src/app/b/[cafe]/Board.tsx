@@ -164,7 +164,7 @@ function Login({ slug, onDone }: { slug: string; onDone: () => void }) {
     const r = await fetch(`/api/b/${slug}/login`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ pin: p }) });
     if (r.ok) onDone(); else { setErr(r.status === 429 ? t.tooMany : r.status >= 500 ? t.serverError : t.badPin); setPin(""); setShake((n) => n + 1); }
   }
-  function press(d: string) { if (pin.length >= 4) return; const p = pin + d; setPin(p); setErr(""); if (p.length === 4) submit(p); }
+  function press(d: string) { if (pin.length >= 6) return; setPin(pin + d); setErr(""); }
   return (
     <main className="relative grid min-h-dvh place-items-center p-6">
       <LangToggle className="absolute end-3 top-3" />
@@ -172,11 +172,13 @@ function Login({ slug, onDone }: { slug: string; onDone: () => void }) {
         <div className="float"><Cup className="mx-auto size-20" /></div>
         <h1 className="fade-up my-3 text-2xl font-extrabold">{t.pinTitle}</h1>
         <div key={shake} className={`mb-2 flex justify-center gap-3 ${shake ? "shake" : ""}`} dir="ltr" aria-live="polite">
-          {[0, 1, 2, 3].map((i) => <span key={i} className={`size-5 rounded-full border-2 border-accent transition ${i < pin.length ? "pop bg-accent" : ""}`} />)}
+          {[0, 1, 2, 3, 4, 5].map((i) => <span key={i} className={`size-5 rounded-full border-2 border-accent transition ${i < pin.length ? "pop bg-accent" : ""}`} />)}
         </div>
         <p className="mb-2 min-h-6 font-bold text-warn" role="alert">{err}</p>
         <div className="grid grid-cols-3 gap-3" dir="ltr">
-          {["1", "2", "3", "4", "5", "6", "7", "8", "9", "⌫", "0"].map((d) => <button key={d} className="btn btn-ghost bg-card text-2xl" onClick={() => d === "⌫" ? setPin(pin.slice(0, -1)) : press(d)}>{d}</button>)}
+          {["1", "2", "3", "4", "5", "6", "7", "8", "9", "⌫", "0", "✓"].map((d) => d === "✓"
+            ? <button key={d} className="btn text-2xl" disabled={pin.length < 4} aria-label={t.confirm} onClick={() => submit(pin)}>✓</button>
+            : <button key={d} className="btn btn-ghost bg-card text-2xl" aria-label={d === "⌫" ? "⌫" : undefined} onClick={() => d === "⌫" ? setPin(pin.slice(0, -1)) : press(d)}>{d}</button>)}
         </div>
       </div>
     </main>

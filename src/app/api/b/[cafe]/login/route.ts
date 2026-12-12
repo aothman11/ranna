@@ -3,6 +3,7 @@ import { makeSession, SESSION_COOKIE, SESSION_MAX_AGE, verifyPin } from "@/lib/a
 import { clearFailures, clientIp, isLocked, recordFailure, staffRules } from "@/lib/throttle";
 import { getStore } from "@/lib/store";
 import { json } from "@/lib/staff";
+import { isLoginPin } from "@/lib/validate";
 
 export async function POST(req: Request, { params }: { params: Promise<{ cafe: string }> }) {
   const { cafe: slug } = await params;
@@ -10,7 +11,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ cafe: s
   const rules = staffRules(slug, clientIp(req));
   if (await isLocked(rules)) return json({ error: "too_many_attempts" }, 429);
   const cafe = await getStore().getCafeBySlug(slug);
-  if (!cafe || typeof pin !== "string" || !/^\d{4}$/.test(pin) || !verifyPin(pin, cafe.staff_pin_hash)) {
+  if (!cafe || typeof pin !== "string" || !isLoginPin(pin) || !verifyPin(pin, cafe.staff_pin_hash)) {
     await recordFailure(rules);
     return json({ error: "bad_pin" }, 401);
   }

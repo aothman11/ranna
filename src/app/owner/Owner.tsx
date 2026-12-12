@@ -3,11 +3,11 @@ import { useCallback, useEffect, useState } from "react";
 import LangToggle from "@/components/LangToggle";
 import { Cup } from "@/components/Art";
 import { useLang } from "@/components/LangProvider";
-import { isPin, isSlug } from "@/lib/validate";
+import { isNewPin, isSlug } from "@/lib/validate";
 
 type C = { id: string; slug: string; name: string; today: number; orders7: number; avgPrepMin: number | null; adoptionPct: number | null };
 const post = (url: string, body?: unknown) => fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body ?? {}) });
-const randPin = () => String(crypto.getRandomValues(new Uint32Array(1))[0] % 10000).padStart(4, "0");
+const randPin = () => String(crypto.getRandomValues(new Uint32Array(1))[0] % 1000000).padStart(6, "0");
 
 export default function Owner() {
   const { t } = useLang();
@@ -60,7 +60,7 @@ function Login({ onDone }: { onDone: () => void }) {
 function AddCafe({ onDone }: { onDone: () => void }) {
   const { t } = useLang();
   const [name, setName] = useState(""); const [slug, setSlug] = useState(""); const [pin, setPin] = useState(""); const [msg, setMsg] = useState(""); const [err, setErr] = useState("");
-  const valid = name.trim().length > 0 && isSlug(slug) && isPin(pin);
+  const valid = name.trim().length > 0 && isSlug(slug) && isNewPin(pin);
   async function go(e: React.FormEvent) {
     e.preventDefault(); setErr(""); setMsg("");
     const r = await post("/api/owner/cafes", { name, slug, pin });
@@ -74,7 +74,7 @@ function AddCafe({ onDone }: { onDone: () => void }) {
       <label className="text-sm">{t.cafeName}<input className={f} value={name} onChange={(e) => setName(e.target.value)} maxLength={60} /></label>
       <label className="text-sm">{t.cafeSlug}<input className={f} dir="ltr" value={slug} onChange={(e) => setSlug(e.target.value.toLowerCase())} maxLength={30} /></label>
       <label className="text-sm">{t.pin4}
-        <span className="flex gap-2"><input className={f} dir="ltr" inputMode="numeric" value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, "").slice(0, 4))} />
+        <span className="flex gap-2"><input className={f} dir="ltr" inputMode="numeric" value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, "").slice(0, 6))} />
         <button type="button" className="btn btn-ghost" onClick={() => setPin(randPin())}>{t.generate}</button></span></label>
       <div className="flex items-end"><button className="btn w-full" disabled={!valid}>{t.create}</button></div>
       <p role="alert" className="min-h-6 font-bold text-warn md:col-span-2">{err}</p>
@@ -105,8 +105,8 @@ function CafeCard({ c }: { c: C }) {
       </div>
       {editing && (
         <div className="fade-up mt-3 flex gap-2">
-          <input aria-label={t.newPin} placeholder={t.newPin} className="min-h-12 min-w-0 flex-1 rounded-xl border-2 border-line bg-card px-3" dir="ltr" inputMode="numeric" value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, "").slice(0, 4))} />
-          <button className="btn !min-h-12" disabled={!isPin(pin)} onClick={save}>{t.save}</button>
+          <input aria-label={t.newPin} placeholder={t.newPin} className="min-h-12 min-w-0 flex-1 rounded-xl border-2 border-line bg-card px-3" dir="ltr" inputMode="numeric" value={pin} onChange={(e) => setPin(e.target.value.replace(/\D/g, "").slice(0, 6))} />
+          <button className="btn !min-h-12" disabled={!isNewPin(pin)} onClick={save}>{t.save}</button>
         </div>
       )}
       {note && <p role="status" className="mt-2 text-sm font-bold">{note}</p>}

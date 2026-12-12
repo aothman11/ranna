@@ -2,7 +2,7 @@ import { hashPin } from "@/lib/auth";
 import { json, ownerOk } from "@/lib/staff";
 import { businessDate, getStore } from "@/lib/store";
 import { computeStats } from "@/lib/stats";
-import { cleanName, isPin, isSlug } from "@/lib/validate";
+import { cleanName, isNewPin, isSlug } from "@/lib/validate";
 
 export async function GET() {
   if (!(await ownerOk())) return json({ error: "unauthorized" }, 401);
@@ -20,7 +20,7 @@ export async function POST(req: Request) {
   if (!(await ownerOk())) return json({ error: "unauthorized" }, 401);
   const b = await req.json().catch(() => ({}));
   const name = cleanName(b.name);
-  if (!name || !isSlug(b.slug) || !isPin(b.pin)) return json({ error: "invalid" }, 400);
+  if (!name || !isSlug(b.slug) || !isNewPin(b.pin)) return json({ error: "invalid" }, 400);
   const store = getStore();
   if (await store.getCafeBySlug(b.slug)) return json({ error: "slug_taken" }, 409);
   const c = await store.createCafe({ slug: b.slug, name, staff_pin_hash: hashPin(b.pin) });
