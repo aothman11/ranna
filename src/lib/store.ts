@@ -1,0 +1,85 @@
+import { promises as fs } from "node:fs";
+import path from "node:path";
+import { randomUUID } from "node:crypto";
+import { createClient } from "@supabase/supabase-js";
+import { PURGE_AFTER_MS, TIMEZONE } from "./config";
+import { hashPin } from "./auth";
+import type { Order } from "./status";
+
+export interface Cafe { id: string; slug: string; name: string; staff_pin_hash: string; settings: { wait_warn_min?: number } }
+
+export interface Store {
+  getCafeBySlug(slug: string): Promise<Cafe | null>;
+  getOrder(id: string): Promise<Order | null>;
+  listOrders(cafeId: string, businessDate: string): Promise<Order[]>;
+  createOrder(cafeId: string, businessDate: string, extra?: { customer_name?: string | null }): Promise<Order>;
+  updateOrder(id: string, patch: Partial<Order>): Promise<Order | null>;
+  findByNumber(cafeId: string, businessDate: string, n: number): Promise<Order | null>;
+  purge(): Promise<number>;
+}
+
+export const businessDate = (d = new Date()) =>
+  new Intl.DateTimeFormat("en-CA", { timeZone: TIMEZONE }).format(d); // YYYY-MM-DD
+
+// ---------- local JSON file store (dev / demo only; not for Vercel) ----------
+const FILE = path.join(process.cwd(), ".data", "db.json");
+interface Db { cafes: Cafe[]; orders: Order[] }
+let queue: Promise<unknown> = Promise.resolve();
+const serial = <T,>(fn: () => Promise<T>): Promise<T> => { const r = queue.then(fn, fn); queue = r.catch(() => {}); return r; };
+
+async function load(): Promise<Db> {
+  try { return JSON.parse(await fs.readFile(FILE, "utf8")); } catch {
+    const db: Db = { cafes: [{ id: "cafe-demo", slug: "demo", name: "مقهى تجريبي", staff_pin_hash: hashPin("1234"), settings: { wait_warn_min: 8 } }], orders: [] };
+    await save(db); return db;
+  }
+}
+async function save(db: Db) { await fs.mkdir(path.dirname(FILE), { recursive: true }); await fs.writeFile(FILE, JSON.stringify(db)); }
+
+const fileStore: Store = {
+  getCafeBySlug: (slug) => serial(async () => (await load()).cafes.find((c) => c.slug === slug) ?? null),
+  getOrder: (id) => serial(async () => (await load()).orders.find((o) => o.id === id) ?? null),
+  listOrders: (cafeId, bd) => serial(async () => (await load()).orders.filter((o) => o.cafe_id === cafeId && o.business_date === bd)),
+  createOrder: (cafeId, bd, extra) => serial(async () => {
+    const db = await load();
+    const n = Math.max(0, ...db.orders.filter((o) => o.cafe_id === cafeId && o.business_date === bd).map((o) => o.receipt_number)) + 1;
+    const o: Order = { id: randomUUID(), cafe_id: cafeId, receipt_number: n, business_date: bd, customer_name: extra?.customer_name ?? null, items_text: null, status: "preparing", prev_status: null, created_at: new Date().toISOString(), scanned_at: null, ready_at: null, delivered_at: null, last_action_at: null };
+    db.orders.push(o); await save(db); return o;
+  }),
+  updateOrder: (id, patch) => serial(async () => {
+    const db = await load(); const i = db.orders.findIndex((o) => o.id === id);
+    if (i < 0) return null; db.orders[i] = { ...db.orders[i], ...patch }; await save(db); return db.orders[i];
+  }),
+  findByNumber: (cafeId, bd, n) => serial(async () => (await load()).orders.find((o) => o.cafe_id === cafeId && o.business_date === bd && o.receipt_number === n) ?? null),
+  purge: () => serial(async () => {
+    const db = await load(); const cut = Date.now() - PURGE_AFTER_MS; const before = db.orders.length;
+    db.orders = db.orders.filter((o) => new Date(o.created_at).getTime() > cut); await save(db); return before - db.orders.length;
+  }),
+};
+
+// ---------- Supabase store (service-role key, server only). UNTESTED against a live project. ----------
+function supabaseStore(url: string, key: string): Store {
+  const sb = createClient(url, key, { auth: { persistSession: false } });
+  const ok = <T,>(r: { data: T | null; error: { message: string } | null }) => { if (r.error) throw new Error(r.error.message); return r.data; };
+  return {
+    getCafeBySlug: async (slug) => ok(await sb.from("cafes").select("*").eq("slug", slug).maybeSingle()) as Cafe | null,
+    getOrder: async (id) => ok(await sb.from("orders").select("*").eq("id", id).maybeSingle()) as Order | null,
+    listOrders: async (cafeId, bd) => (ok(await sb.from("orders").select("*").eq("cafe_id", cafeId).eq("business_date", bd).order("receipt_number")) ?? []) as Order[],
+    createOrder: async (cafeId, bd, extra) => {
+      // Atomic number allocation + insert happens in the SQL function create_order (see migration).
+      const r = await sb.rpc("create_order", { p_cafe: cafeId, p_date: bd, p_name: extra?.customer_name ?? null });
+      return ok(r) as unknown as Order;
+    },
+    updateOrder: async (id, patch) => ok(await sb.from("orders").update(patch).eq("id", id).select().maybeSingle()) as Order | null,
+    findByNumber: async (cafeId, bd, n) => ok(await sb.from("orders").select("*").eq("cafe_id", cafeId).eq("business_date", bd).eq("receipt_number", n).maybeSingle()) as Order | null,
+    purge: async () => { const r = await sb.from("orders").delete({ count: "exact" }).lt("created_at", new Date(Date.now() - PURGE_AFTER_MS).toISOString()); if (r.error) throw new Error(r.error.message); return r.count ?? 0; },
+  };
+}
+
+const g = globalThis as unknown as { __store?: Store };
+export function getStore(): Store {
+  if (!g.__store) {
+    const url = process.env.SUPABASE_URL, key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+    g.__store = url && key ? supabaseStore(url, key) : fileStore;
+  }
+  return g.__store;
+}

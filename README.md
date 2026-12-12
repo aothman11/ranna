@@ -1,0 +1,38 @@
+# رنّة (Ranna) — cafe order tracker MVP
+
+Spec: `SPEC.md`. Brand name lives in `src/lib/config.ts`.
+
+## Run locally
+```bash
+cp .env.example .env.local   # set APP_SECRET (16+ chars)
+npm install && npm run dev
+```
+Without Supabase keys the app uses a local JSON file (`.data/`, dev/demo only). Demo cafe `demo`, PIN `1234`.
+- Barista/cashier: `/b/demo` · Customer: opens from the per-order QR (`/o/<token>`) · Fallback: `/c/demo` (type receipt number) · Printable QR: `/admin/qr/demo`
+- `npm test` (status logic, undo window, queue position) · `npm run typecheck`
+
+## Deploy (Vercel + Supabase)
+1. Create a Supabase project; run `supabase/migrations/0001_init.sql` in the SQL editor.
+2. Create your cafe: `node scripts/hash-pin.mjs 1234`, then `insert into cafes(slug,name,staff_pin_hash) values ('mycafe','اسم المقهى','<hash>');`
+3. Vercel env vars: `APP_SECRET` (random 32+ chars), `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` (server only, never `NEXT_PUBLIC_`), `CRON_SECRET`.
+4. Deploy. `vercel.json` schedules a daily purge; orders are also purged opportunistically on creation.
+5. Print `/admin/qr/<slug>` for the counter. Open `/b/<slug>` on the tablet.
+Note: the local file store does not work on Vercel (read-only/ephemeral FS); production needs Supabase.
+
+## Manual test checklist (real devices)
+- [ ] iPhone Safari: scan QR, tap enable, lock/unlock screen, switch tabs; does the Ready beep play? Does vibration do anything (iOS Safari generally has no `navigator.vibrate`; verify)?
+- [ ] Android Chrome: same; Wake Lock keeps screen on; vibration works.
+- [ ] Sound audible in a loud cafe at normal volume; phone on silent switch behaviour (iOS).
+- [ ] Tablet landscape + portrait with 15+ open orders: no layout break, taps stay responsive.
+- [ ] Barista: new order → QR visible/scannable from ~40 cm; Ready; Undo within 30 s; Undo hidden after 30 s.
+- [ ] Wrong PIN ×5 → locked 1 min. PIN session survives tablet reload.
+- [ ] Airplane mode on customer phone, then restore: status catches up within ~3 s.
+- [ ] Yesterday's QR shows "unknown or expired".
+- [ ] Dark mode and bright-light legibility; Arabic RTL everywhere; reduced-motion respected.
+- [ ] Wait-time badge turns warning (with ⚠ icon, not colour alone) after the threshold.
+
+## Known limits
+- Live updates use 3 s polling (not SSE/WebSocket/Realtime): robust on serverless, small delay. Supabase Realtime can be added later.
+- Web push (spec step 6) is NOT implemented.
+- Supabase adapter and SQL function are written but untested against a live project.
+- PIN throttle is in-memory per server instance.

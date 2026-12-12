@@ -1,0 +1,12 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+:root { --bg:#faf5ee; --fg:#2b1a10; --card:#fff; --muted:#7a6454; --line:#e4d5c3; --accent:#6f4e37; --accent-fg:#fff; --ok:#15803d; --warn:#b45309; }
+@media (prefers-color-scheme: dark) { :root { --bg:#1b120c; --fg:#f5e9dc; --card:#2a1c13; --muted:#b9a592; --line:#4a3527; --accent:#d9a066; --accent-fg:#1b120c; --ok:#4ade80; --warn:#fbbf24; } }
+@theme inline { --color-bg:var(--bg); --color-fg:var(--fg); --color-card:var(--card); --color-muted:var(--muted); --color-line:var(--line); --color-accent:var(--accent); --color-accent-fg:var(--accent-fg); --color-ok:var(--ok); --color-warn:var(--warn); }
+body { background:var(--bg); color:var(--fg); font-family: var(--font-tajawal), system-ui, sans-serif; min-height:100dvh; }
+.btn { min-height:56px; padding-inline:1.25rem; border-radius:1rem; font-weight:700; font-size:1.125rem; background:var(--accent); color:var(--accent-fg); }
+.btn:active { transform:scale(.97); }
+.btn-ghost { background:transparent; color:var(--fg); border:2px solid var(--line); }
+@media (prefers-reduced-motion: reduce) { * { animation:none !important; transition:none !important; } }
+@keyframes pulse-ring { 0%,100% { opacity:1 } 50% { opacity:.55 } }
+.pulse { animation:pulse-ring 1.6s ease-in-out infinite; }
