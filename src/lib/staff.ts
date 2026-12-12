@@ -8,7 +8,7 @@ export async function staffCafe(slug: string): Promise<Cafe | null> {
   const jar = await cookies();
   // The platform owner may open any cafe's board and stats without its PIN.
   if (checkOwnerSession(jar.get(OWNER_COOKIE)?.value)) return cafe;
-  return checkSession(jar.get(SESSION_COOKIE)?.value, cafe.id) ? cafe : null;
+  return checkSession(jar.get(SESSION_COOKIE)?.value, cafe) ? cafe : null;
 }
 export const json = (d: unknown, status = 200) => Response.json(d, { status, headers: { "Cache-Control": "no-store" } });
 

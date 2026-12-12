@@ -15,7 +15,7 @@ const ar = {
   keepOpen: "أبقِ هذه الصفحة مفتوحة", waitLabel: "مدة الانتظار",
   readyTitle: "طلبك جاهز", readyCome: "تفضّل إلى الكاشير", waited: (t: string) => `مدة الانتظار ${t}`, ringAgain: "نناديك مرة أخرى",
   // barista
-  pinTitle: "رمز الموظف", badPin: "الرمز غير صحيح", tooMany: "محاولات كثيرة، انتظر دقيقة",
+  pinTitle: "رمز الموظف", badPin: "الرمز غير صحيح", tooMany: "محاولات كثيرة. حاول لاحقًا (بعد ١٥ دقيقة تقريبًا).",
   newOrder: "＋ طلب جديد", stats: "الإحصائيات",
   tabActive: "النشطة", tabServed: "تم التسليم", tabCancelled: "ملغاة",
   colPrep: "قيد التحضير", colReady: "جاهزة", search: "ابحث برقم الطلب",
@@ -52,7 +52,7 @@ const en: typeof ar = {
   ahead: (n) => `${n} order${n === 1 ? "" : "s"} ahead of you`,
   keepOpen: "Keep this page open", waitLabel: "Waiting time",
   readyTitle: "Your order is ready", readyCome: "Please come to the counter", waited: (t) => `You waited ${t}`, ringAgain: "We're calling you again",
-  pinTitle: "Staff PIN", badPin: "Wrong PIN", tooMany: "Too many attempts, wait a minute",
+  pinTitle: "Staff PIN", badPin: "Wrong PIN", tooMany: "Too many attempts. Try again later (about 15 minutes).",
   newOrder: "+ New order", stats: "Stats",
   tabActive: "Active", tabServed: "Served", tabCancelled: "Cancelled",
   colPrep: "Preparing", colReady: "Ready", search: "Search by order number",

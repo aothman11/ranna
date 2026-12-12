@@ -22,5 +22,7 @@ export async function GET() {
         : "error: see the function logs in Vercel";
     }
   }
-  return Response.json({ ok: db === "ok" && env.APP_SECRET, env, db, cafes }, { headers: { "Cache-Control": "no-store" } });
+  let throttle = "db";
+  if (db === "ok") { try { await getStore().throttleLocked("health"); } catch { throttle = "memory_only: run migration 0004_login_throttle.sql (login limits are weak until then)"; } } else throttle = "unknown";
+  return Response.json({ ok: db === "ok" && env.APP_SECRET, env, db, cafes, throttle }, { headers: { "Cache-Control": "no-store" } });
 }

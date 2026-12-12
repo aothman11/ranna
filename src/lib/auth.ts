@@ -39,24 +39,16 @@ export function readToken<T>(token: string): T | null {
 
 export const SESSION_COOKIE = "ranna_staff";
 export const SESSION_MAX_AGE = 12 * 3600;
-export function makeSession(cafeId: string) {
-  return makeToken({ c: cafeId, exp: Date.now() + SESSION_MAX_AGE * 1000 });
+/** A staff session is bound to the PIN hash that created it: changing the PIN invalidates every existing session. */
+const pinTag = (pinHash: string) => sign(`pin:${pinHash}`).slice(0, 16);
+export function makeSession(cafeId: string, pinHash: string) {
+  return makeToken({ c: cafeId, p: pinTag(pinHash), exp: Date.now() + SESSION_MAX_AGE * 1000 });
 }
-export function checkSession(cookie: string | undefined, cafeId: string): boolean {
+export function checkSession(cookie: string | undefined, cafe: { id: string; staff_pin_hash: string }): boolean {
   if (!cookie) return false;
-  const p = readToken<{ c: string; exp: number }>(cookie);
-  return !!p && p.c === cafeId && p.exp > Date.now();
+  const p = readToken<{ c: string; p?: string; exp: number }>(cookie);
+  return !!p && p.c === cafe.id && p.exp > Date.now() && typeof p.p === "string" && safeEq(p.p, pinTag(cafe.staff_pin_hash));
 }
-
-// Tiny in-memory PIN throttle (per instance; adequate for MVP, not a distributed limiter).
-const fails = new Map<string, { n: number; until: number }>();
-export function throttled(key: string) { const f = fails.get(key); return !!f && f.until > Date.now(); }
-export function recordFail(key: string) {
-  const f = fails.get(key) ?? { n: 0, until: 0 };
-  f.n += 1; if (f.n >= 5) { f.until = Date.now() + 60_000; f.n = 0; }
-  fails.set(key, f);
-}
-export function clearFails(key: string) { fails.delete(key); }
 
 // ---- Platform owner (super-admin) ----
 export const OWNER_COOKIE = "ranna_owner";

@@ -4,6 +4,7 @@ import { randomUUID } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
 import { PURGE_AFTER_MS, TIMEZONE } from "./config";
 import { hashPin } from "./auth";
+import { MemoryThrottle } from "./throttleMemory";
 import type { Order } from "./status";
 
 export interface Cafe { id: string; slug: string; name: string; staff_pin_hash: string; settings: { wait_warn_min?: number } }
@@ -12,6 +13,9 @@ export interface StatRow { business_date: string; created_at: string; scanned_at
 export const STATS_RETENTION_DAYS = 90;
 
 export interface Store {
+  throttleLocked(key: string): Promise<boolean>;
+  throttleFail(key: string, max: number, lockSec: number): Promise<void>;
+  throttleClear(key: string): Promise<void>;
   listCafes(): Promise<Cafe[]>;
   createCafe(c: { slug: string; name: string; staff_pin_hash: string }): Promise<Cafe>;
   updateCafePin(id: string, staff_pin_hash: string): Promise<boolean>;
@@ -43,7 +47,11 @@ async function load(): Promise<Db> {
 }
 async function save(db: Db) { await fs.mkdir(path.dirname(FILE), { recursive: true }); await fs.writeFile(FILE, JSON.stringify(db)); }
 
+const devThrottle = new MemoryThrottle();
 const fileStore: Store = {
+  throttleLocked: async (k) => devThrottle.locked(k),
+  throttleFail: async (k, m, l) => devThrottle.fail(k, m, l),
+  throttleClear: async (k) => devThrottle.clear(k),
   listCafes: () => serial(async () => (await load()).cafes),
   createCafe: (c) => serial(async () => {
     const db = await load(); const cafe: Cafe = { id: randomUUID(), ...c, settings: { wait_warn_min: 8 } };
@@ -84,6 +92,9 @@ function supabaseStore(url: string, key: string): Store {
   const sb = createClient(url, key, { auth: { persistSession: false } });
   const ok = <T,>(r: { data: T | null; error: { message: string } | null }) => { if (r.error) throw new Error(r.error.message); return r.data; };
   return {
+    throttleLocked: async (key) => Boolean(ok(await sb.rpc("throttle_locked", { p_key: key }))),
+    throttleFail: async (key, max, lockSec) => { ok(await sb.rpc("throttle_fail", { p_key: key, p_max: max, p_lock_s: lockSec })); },
+    throttleClear: async (key) => { const r = await sb.from("login_throttle").delete().eq("key", key); if (r.error) throw new Error(r.error.message); },
     listCafes: async () => (ok(await sb.from("cafes").select("*").order("created_at")) ?? []) as Cafe[],
     createCafe: async (c) => ok(await sb.from("cafes").insert(c).select().single()) as Cafe,
     updateCafePin: async (id, h) => { const r = await sb.from("cafes").update({ staff_pin_hash: h }).eq("id", id).select("id"); if (r.error) throw new Error(r.error.message); return (r.data?.length ?? 0) > 0; },
