@@ -2,6 +2,7 @@ import QRCode from "qrcode";
 import { headers } from "next/headers";
 import { getStore } from "@/lib/store";
 import { notFound } from "next/navigation";
+import { BRAND } from "@/lib/config";
 
 export default async function Page({ params }: { params: Promise<{ cafe: string }> }) {
   const { cafe: slug } = await params;
@@ -15,7 +16,7 @@ export default async function Page({ params }: { params: Promise<{ cafe: string 
   return (
     <main className="grid min-h-dvh place-items-center p-6 text-center print:p-0">
       <div>
-        <h1 className="text-3xl font-extrabold">{cafe.name}</h1>
+        <h1 className="text-3xl font-extrabold">{BRAND.name}</h1>
         <p className="mt-1 text-lg">امسح لتتبّع طلبك</p>
         <div className="mx-auto my-4 w-80 bg-white" dangerouslySetInnerHTML={{ __html: svg }} />
         <p className="text-sm text-muted" dir="ltr">{url}</p>

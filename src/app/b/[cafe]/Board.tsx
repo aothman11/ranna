@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useState } from "react";
 import QRCode from "qrcode";
 import { useNow } from "@/lib/useNow";
+import { BRAND } from "@/lib/config";
 import { canUndo, waitMinutes, type Order } from "@/lib/status";
 
 type O = Order & { token: string };
@@ -48,7 +49,7 @@ export default function Board({ slug }: { slug: string }) {
   return (
     <main className="flex min-h-dvh flex-col p-3 md:p-5">
       <header className="mb-3 flex items-center justify-between gap-3">
-        <h1 className="text-xl font-extrabold">{data.cafe.name}</h1>
+        <h1 className="text-xl font-extrabold">{BRAND.name}</h1>
         <button className="btn min-w-48" disabled={busy} onClick={newOrder}>＋ طلب جديد</button>
       </header>
       <div className="grid flex-1 grid-cols-1 gap-3 md:grid-cols-2">
