@@ -1,4 +1,4 @@
-# رنّة (Ranna) — cafe order tracker MVP
+# بيجر (Pager) — cafe order tracker MVP
 
 Spec: `SPEC.md`. Brand name lives in `src/lib/config.ts`.
 
@@ -13,7 +13,7 @@ Without Supabase keys the app uses a local JSON file (`.data/`, dev/demo only). 
 
 ## Deploy (Vercel + Supabase)
 1. Create a Supabase project; run `supabase/migrations/0001_init.sql` in the SQL editor.
-2. Add each cafe (multi-cafe: every cafe has its own slug, PIN, receipt numbers and QR; the customer screen shows only the Ranna brand): `node scripts/new-cafe.mjs mycafe "اسم المقهى" 1234`, then run the printed SQL in Supabase.
+2. Add each cafe (multi-cafe: every cafe has its own slug, PIN, receipt numbers and QR; the customer screen shows only the Pager brand): `node scripts/new-cafe.mjs mycafe "اسم المقهى" 1234`, then run the printed SQL in Supabase.
 3. Vercel env vars: `APP_SECRET` (random 32+ chars), `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` (server only, never `NEXT_PUBLIC_`), `CRON_SECRET`.
 4. Deploy. `vercel.json` schedules a daily purge; orders are also purged opportunistically on creation.
 5. Print `/admin/qr/<slug>` for the counter. Open `/b/<slug>` on the tablet.
