@@ -42,7 +42,7 @@ function Login({ onDone }: { onDone: () => void }) {
   async function go(e: React.FormEvent) {
     e.preventDefault();
     const r = await post("/api/owner/login", { password: pw });
-    if (r.ok) onDone(); else setErr(r.status === 503 ? t.ownerOff : r.status === 429 ? t.tooMany : t.ownerBad);
+    if (r.ok) onDone(); else setErr(r.status === 503 ? t.ownerOff : r.status === 429 ? t.tooMany : r.status >= 500 ? t.serverError : t.ownerBad);
   }
   return (
     <main className="relative grid min-h-dvh place-items-center p-6"><LangToggle className="absolute end-3 top-3" />

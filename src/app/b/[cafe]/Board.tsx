@@ -25,7 +25,7 @@ export default function Board({ slug }: { slug: string }) {
   const load = useCallback(async () => {
     try {
       const r = await fetch(`/api/b/${slug}/orders`, { cache: "no-store" });
-      if (r.status === 401) { setAuthed(false); return; }
+      if (r.status === 401 || r.status >= 500) { setAuthed(false); return; }
       if (r.ok) { const d: Data = await r.json(); setOffset(new Date(d.now).getTime() - Date.now()); setData(d); setAuthed(true); }
     } catch {}
   }, [slug]);
@@ -162,7 +162,7 @@ function Login({ slug, onDone }: { slug: string; onDone: () => void }) {
   const [pin, setPin] = useState(""); const [err, setErr] = useState(""); const [shake, setShake] = useState(0);
   async function submit(p: string) {
     const r = await fetch(`/api/b/${slug}/login`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ pin: p }) });
-    if (r.ok) onDone(); else { setErr(r.status === 429 ? t.tooMany : t.badPin); setPin(""); setShake((n) => n + 1); }
+    if (r.ok) onDone(); else { setErr(r.status === 429 ? t.tooMany : r.status >= 500 ? t.serverError : t.badPin); setPin(""); setShake((n) => n + 1); }
   }
   function press(d: string) { if (pin.length >= 4) return; const p = pin + d; setPin(p); setErr(""); if (p.length === 4) submit(p); }
   return (
