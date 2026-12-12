@@ -57,3 +57,19 @@ export function recordFail(key: string) {
   fails.set(key, f);
 }
 export function clearFails(key: string) { fails.delete(key); }
+
+// ---- Platform owner (super-admin) ----
+export const OWNER_COOKIE = "ranna_owner";
+export const OWNER_MAX_AGE = 8 * 3600;
+/** Owner console is OFF unless OWNER_PASSWORD (>=12 chars) is set. */
+export function ownerEnabled() { return (process.env.OWNER_PASSWORD ?? "").length >= 12; }
+export function ownerPasswordOk(pw: string): boolean {
+  if (!ownerEnabled()) return false;
+  return safeEq(sign(`pw:${pw}`), sign(`pw:${process.env.OWNER_PASSWORD}`));
+}
+export const makeOwnerSession = () => makeToken({ owner: true, exp: Date.now() + OWNER_MAX_AGE * 1000 });
+export function checkOwnerSession(cookie: string | undefined): boolean {
+  if (!cookie || !ownerEnabled()) return false;
+  const p = readToken<{ owner?: boolean; exp: number }>(cookie);
+  return !!p && p.owner === true && p.exp > Date.now();
+}

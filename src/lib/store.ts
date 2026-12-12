@@ -12,6 +12,9 @@ export interface StatRow { business_date: string; created_at: string; scanned_at
 export const STATS_RETENTION_DAYS = 90;
 
 export interface Store {
+  listCafes(): Promise<Cafe[]>;
+  createCafe(c: { slug: string; name: string; staff_pin_hash: string }): Promise<Cafe>;
+  updateCafePin(id: string, staff_pin_hash: string): Promise<boolean>;
   /** Anonymous timing rows (no names/items): live orders + archived ones, since a business date. */
   statRows(cafeId: string, sinceDate: string): Promise<StatRow[]>;
   getCafeBySlug(slug: string): Promise<Cafe | null>;
@@ -41,6 +44,12 @@ async function load(): Promise<Db> {
 async function save(db: Db) { await fs.mkdir(path.dirname(FILE), { recursive: true }); await fs.writeFile(FILE, JSON.stringify(db)); }
 
 const fileStore: Store = {
+  listCafes: () => serial(async () => (await load()).cafes),
+  createCafe: (c) => serial(async () => {
+    const db = await load(); const cafe: Cafe = { id: randomUUID(), ...c, settings: { wait_warn_min: 8 } };
+    db.cafes.push(cafe); await save(db); return cafe;
+  }),
+  updateCafePin: (id, h) => serial(async () => { const db = await load(); const c = db.cafes.find((x) => x.id === id); if (!c) return false; c.staff_pin_hash = h; await save(db); return true; }),
   getCafeBySlug: (slug) => serial(async () => (await load()).cafes.find((c) => c.slug === slug) ?? null),
   getOrder: (id) => serial(async () => (await load()).orders.find((o) => o.id === id) ?? null),
   listOrders: (cafeId, bd) => serial(async () => (await load()).orders.filter((o) => o.cafe_id === cafeId && o.business_date === bd)),
@@ -75,6 +84,9 @@ function supabaseStore(url: string, key: string): Store {
   const sb = createClient(url, key, { auth: { persistSession: false } });
   const ok = <T,>(r: { data: T | null; error: { message: string } | null }) => { if (r.error) throw new Error(r.error.message); return r.data; };
   return {
+    listCafes: async () => (ok(await sb.from("cafes").select("*").order("created_at")) ?? []) as Cafe[],
+    createCafe: async (c) => ok(await sb.from("cafes").insert(c).select().single()) as Cafe,
+    updateCafePin: async (id, h) => { const r = await sb.from("cafes").update({ staff_pin_hash: h }).eq("id", id).select("id"); if (r.error) throw new Error(r.error.message); return (r.data?.length ?? 0) > 0; },
     getCafeBySlug: async (slug) => ok(await sb.from("cafes").select("*").eq("slug", slug).maybeSingle()) as Cafe | null,
     getOrder: async (id) => ok(await sb.from("orders").select("*").eq("id", id).maybeSingle()) as Order | null,
     listOrders: async (cafeId, bd) => (ok(await sb.from("orders").select("*").eq("cafe_id", cafeId).eq("business_date", bd).order("receipt_number")) ?? []) as Order[],

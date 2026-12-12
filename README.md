@@ -9,6 +9,7 @@ npm install && npm run dev
 ```
 Without Supabase keys the app uses a local JSON file (`.data/`, dev/demo only). Demo cafe `demo`, PIN `1234`.
 - Ring again, Served/Cancelled tabs + search, reopen, EN/AR toggle (cookie `ranna_lang`). Run `0003_rings.sql` too.
+- Owner console: `/owner` (set `OWNER_PASSWORD`, 12+ chars; if unset it is disabled). Add cafes, change PINs, see per-cafe numbers; the owner can open any cafe board/stats without its PIN.
 - Owner stats: `/admin/stats/<slug>` (needs the staff PIN login). Run `0002_stats.sql` too: it keeps anonymous timings for 90 days.
 - Barista/cashier: `/b/demo` · Customer: opens from the per-order QR (`/o/<token>`) · Fallback: `/c/demo` (type receipt number) · Printable QR: `/admin/qr/demo`
 - `npm test` (status logic, undo window, queue position) · `npm run typecheck`
