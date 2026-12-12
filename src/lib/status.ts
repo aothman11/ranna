@@ -67,3 +67,8 @@ export function waitMinutes(createdAt: string, now: Date, readyAt?: string | nul
 export function canUndo(o: Pick<Order, "prev_status" | "last_action_at">, now: Date): boolean {
   return !!o.prev_status && !!o.last_action_at && now.getTime() - new Date(o.last_action_at).getTime() <= UNDO_WINDOW_MS;
 }
+
+/** "You're next": fire once, when the customer's queue position drops to 0 from a positive number while still preparing. */
+export function shouldAlertNext(prevAhead: number | null, ahead: number, status: Status): boolean {
+  return status === "preparing" && prevAhead !== null && prevAhead > 0 && ahead === 0;
+}

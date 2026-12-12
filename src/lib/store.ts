@@ -8,7 +8,12 @@ import type { Order } from "./status";
 
 export interface Cafe { id: string; slug: string; name: string; staff_pin_hash: string; settings: { wait_warn_min?: number } }
 
+export interface StatRow { business_date: string; created_at: string; scanned_at: string | null; ready_at: string | null; status: string }
+export const STATS_RETENTION_DAYS = 90;
+
 export interface Store {
+  /** Anonymous timing rows (no names/items): live orders + archived ones, since a business date. */
+  statRows(cafeId: string, sinceDate: string): Promise<StatRow[]>;
   getCafeBySlug(slug: string): Promise<Cafe | null>;
   getOrder(id: string): Promise<Order | null>;
   listOrders(cafeId: string, businessDate: string): Promise<Order[]>;
@@ -23,7 +28,7 @@ export const businessDate = (d = new Date()) =>
 
 // ---------- local JSON file store (dev / demo only; not for Vercel) ----------
 const FILE = path.join(process.cwd(), ".data", "db.json");
-interface Db { cafes: Cafe[]; orders: Order[] }
+interface Db { cafes: Cafe[]; orders: Order[]; archive?: (StatRow & { cafe_id: string })[] }
 let queue: Promise<unknown> = Promise.resolve();
 const serial = <T,>(fn: () => Promise<T>): Promise<T> => { const r = queue.then(fn, fn); queue = r.catch(() => {}); return r; };
 
@@ -50,9 +55,18 @@ const fileStore: Store = {
     if (i < 0) return null; db.orders[i] = { ...db.orders[i], ...patch }; await save(db); return db.orders[i];
   }),
   findByNumber: (cafeId, bd, n) => serial(async () => (await load()).orders.find((o) => o.cafe_id === cafeId && o.business_date === bd && o.receipt_number === n) ?? null),
+  statRows: (cafeId, since) => serial(async () => {
+    const db = await load();
+    return [...(db.archive ?? []).filter((r) => r.cafe_id === cafeId), ...db.orders.filter((o) => o.cafe_id === cafeId)]
+      .filter((r) => r.business_date >= since)
+      .map((r) => ({ business_date: r.business_date, created_at: r.created_at, scanned_at: r.scanned_at, ready_at: r.ready_at, status: r.status }));
+  }),
   purge: () => serial(async () => {
-    const db = await load(); const cut = Date.now() - PURGE_AFTER_MS; const before = db.orders.length;
-    db.orders = db.orders.filter((o) => new Date(o.created_at).getTime() > cut); await save(db); return before - db.orders.length;
+    const db = await load(); const cut = Date.now() - PURGE_AFTER_MS;
+    const old = db.orders.filter((o) => new Date(o.created_at).getTime() <= cut);
+    db.archive = [...(db.archive ?? []), ...old.map((o) => ({ cafe_id: o.cafe_id, business_date: o.business_date, created_at: o.created_at, scanned_at: o.scanned_at, ready_at: o.ready_at, status: o.status }))]
+      .filter((r) => Date.now() - new Date(r.created_at).getTime() < STATS_RETENTION_DAYS * 86400_000);
+    db.orders = db.orders.filter((o) => new Date(o.created_at).getTime() > cut); await save(db); return old.length;
   }),
 };
 
@@ -71,7 +85,16 @@ function supabaseStore(url: string, key: string): Store {
     },
     updateOrder: async (id, patch) => ok(await sb.from("orders").update(patch).eq("id", id).select().maybeSingle()) as Order | null,
     findByNumber: async (cafeId, bd, n) => ok(await sb.from("orders").select("*").eq("cafe_id", cafeId).eq("business_date", bd).eq("receipt_number", n).maybeSingle()) as Order | null,
-    purge: async () => { const r = await sb.from("orders").delete({ count: "exact" }).lt("created_at", new Date(Date.now() - PURGE_AFTER_MS).toISOString()); if (r.error) throw new Error(r.error.message); return r.count ?? 0; },
+    // purge_orders() (migration 0002) copies anonymous timings to order_stats, then deletes the orders.
+    purge: async () => { const r = await sb.rpc("purge_orders", { p_cutoff: new Date(Date.now() - PURGE_AFTER_MS).toISOString() }); if (r.error) throw new Error(r.error.message); return Number(r.data ?? 0); },
+    statRows: async (cafeId, since) => {
+      const cols = "business_date,created_at,scanned_at,ready_at,status";
+      const [a, b] = await Promise.all([
+        sb.from("order_stats").select(cols).eq("cafe_id", cafeId).gte("business_date", since),
+        sb.from("orders").select(cols).eq("cafe_id", cafeId).gte("business_date", since),
+      ]);
+      return [...(ok(a) ?? []), ...(ok(b) ?? [])] as StatRow[];
+    },
   };
 }
 

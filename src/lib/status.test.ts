@@ -52,3 +52,15 @@ describe("waitMinutes", () => {
     expect(waitMinutes("2026-01-01T10:00:00Z", new Date("2026-01-01T11:00:00Z"), "2026-01-01T10:03:00Z")).toBe(3);
   });
 });
+
+import { shouldAlertNext } from "./status";
+describe("shouldAlertNext", () => {
+  it("fires only on the drop to 0 while preparing", () => {
+    expect(shouldAlertNext(2, 0, "preparing")).toBe(true);
+    expect(shouldAlertNext(1, 0, "preparing")).toBe(true);
+    expect(shouldAlertNext(2, 1, "preparing")).toBe(false);
+    expect(shouldAlertNext(0, 0, "preparing")).toBe(false);
+    expect(shouldAlertNext(null, 0, "preparing")).toBe(false);
+    expect(shouldAlertNext(1, 0, "ready")).toBe(false);
+  });
+});

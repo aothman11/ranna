@@ -50,7 +50,7 @@ export default function Board({ slug }: { slug: string }) {
     <main className="flex min-h-dvh flex-col p-3 md:p-5">
       <header className="mb-3 flex items-center justify-between gap-3">
         <h1 className="text-xl font-extrabold">{BRAND.name}</h1>
-        <button className="btn min-w-48" disabled={busy} onClick={newOrder}>＋ طلب جديد</button>
+        <div className="flex items-center gap-3"><a className="px-3 py-3 font-bold underline" href={`/admin/stats/${slug}`}>الإحصائيات</a><button className="btn min-w-48" disabled={busy} onClick={newOrder}>＋ طلب جديد</button></div>
       </header>
       <div className="grid flex-1 grid-cols-1 gap-3 md:grid-cols-2">
         <Column title="قيد التحضير" count={prep.length}>

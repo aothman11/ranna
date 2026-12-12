@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Footer from "@/components/Footer";
 import { useNow } from "@/lib/useNow";
+import { shouldAlertNext } from "@/lib/status";
 
 type V = { receipt_number: number; status: "preparing" | "ready" | "delivered" | "cancelled"; ahead: number; scanned_at: string | null; ready_at: string | null; now: string };
 const POLL_MS = 3000;
@@ -15,6 +16,15 @@ function beep(ctx: AudioContext) {
     o.start(s); o.stop(s + 0.3);
   });
 }
+function softBeep(ctx: AudioContext) {
+  [660, 880].forEach((f, i) => {
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.frequency.value = f; o.connect(g); g.connect(ctx.destination);
+    const s = ctx.currentTime + i * 0.2;
+    g.gain.setValueAtTime(0.0001, s); g.gain.exponentialRampToValueAtTime(0.35, s + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, s + 0.18);
+    o.start(s); o.stop(s + 0.2);
+  });
+}
 const fmt = (ms: number) => { const s = Math.max(0, Math.floor(ms / 1000)); return `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`; };
 
 export default function Tracker({ token }: { token: string }) {
@@ -25,6 +35,7 @@ export default function Tracker({ token }: { token: string }) {
   const ctx = useRef<AudioContext | null>(null);
   const wake = useRef<WakeLockSentinel | null>(null);
   const prev = useRef<string | null>(null);
+  const prevAhead = useRef<number | null>(null);
   const now = useNow();
 
   const apply = useCallback((d: V) => {
@@ -33,7 +44,11 @@ export default function Tracker({ token }: { token: string }) {
       try { if (ctx.current) beep(ctx.current); } catch {}
       try { navigator.vibrate?.([300, 150, 300, 150, 300]); } catch {}
     }
-    prev.current = d.status; setV(d);
+    if (shouldAlertNext(prevAhead.current, d.ahead, d.status)) {
+      try { if (ctx.current) softBeep(ctx.current); } catch {}
+      try { navigator.vibrate?.([200, 100, 200]); } catch {}
+    }
+    prevAhead.current = d.ahead; prev.current = d.status; setV(d);
   }, []);
 
   const poll = useCallback(async () => {
@@ -97,7 +112,8 @@ export default function Tracker({ token }: { token: string }) {
           <li key={i} className={`flex-1 ${on ? "font-bold" : "text-muted"}`}><span className={`mx-auto mb-1 grid size-9 place-items-center rounded-full border-2 ${on ? "border-accent bg-accent text-accent-fg" : "border-line"}`}>{on ? "✓" : i + 1}</span>{l as string}</li>
         ))}
       </ol>
-      <p className="mt-8 text-xl">{v.ahead === 0 ? "طلبك التالي في التحضير" : `قبلك ${v.ahead} ${v.ahead === 1 ? "طلب" : v.ahead === 2 ? "طلبان" : "طلبات"}`}</p>
+      {v.ahead === 0 && <p role="status" className="mt-8 rounded-2xl bg-accent px-5 py-3 text-xl font-extrabold text-accent-fg">أنت التالي! ابقَ قريبًا</p>}
+      <p className={`${v.ahead === 0 ? "mt-4" : "mt-8"} text-xl`}>{v.ahead === 0 ? "طلبك التالي في التحضير" : `قبلك ${v.ahead} ${v.ahead === 1 ? "طلب" : v.ahead === 2 ? "طلبان" : "طلبات"}`}</p>
       <p className="mt-4 text-4xl font-bold tabular-nums" dir="ltr" aria-label="مدة الانتظار">{fmt(elapsed)}</p>
       <p className="pulse mt-6 text-sm text-muted">أبقِ هذه الصفحة مفتوحة</p>
     </Shell>
