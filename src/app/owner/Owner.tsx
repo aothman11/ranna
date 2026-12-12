@@ -5,7 +5,7 @@ import { Cup } from "@/components/Art";
 import { useLang } from "@/components/LangProvider";
 import { isNewPin, isSlug } from "@/lib/validate";
 
-type C = { id: string; slug: string; name: string; today: number; orders7: number; avgPrepMin: number | null; adoptionPct: number | null };
+type C = { id: string; slug: string; name: string; pos_enabled: boolean; today: number; orders7: number; avgPrepMin: number | null; adoptionPct: number | null };
 const post = (url: string, body?: unknown) => fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body ?? {}) });
 const randPin = () => String(crypto.getRandomValues(new Uint32Array(1))[0] % 1000000).padStart(6, "0");
 
@@ -31,7 +31,7 @@ export default function Owner() {
       <AddCafe onDone={load} />
       <h2 className="mb-3 mt-6 text-lg font-extrabold">{t.ownerCafes} <span className="rounded-full bg-line px-2 text-sm">{cafes?.length ?? 0}</span></h2>
       {cafes?.length === 0 && <p className="text-muted">{t.noCafes}</p>}
-      <div className="grid gap-3 md:grid-cols-2">{cafes?.map((c) => <CafeCard key={c.id} c={c} />)}</div>
+      <div className="grid gap-3 md:grid-cols-2">{cafes?.map((c) => <CafeCard key={c.id} c={c} onChange={load} />)}</div>
     </main>
   );
 }
@@ -83,8 +83,14 @@ function AddCafe({ onDone }: { onDone: () => void }) {
   );
 }
 
-function CafeCard({ c }: { c: C }) {
+function CafeCard({ c, onChange }: { c: C; onChange: () => void }) {
   const { t } = useLang();
+  const [posKey, setPosKey] = useState(""); const [keyCopied, setKeyCopied] = useState(false);
+  async function pos(action: "generate" | "revoke") {
+    if (action === "revoke" && !confirm(t.posRevokeConfirm)) return;
+    const r = await post(`/api/owner/cafes/${c.id}`, { pos: action });
+    if (r.ok) { setPosKey(action === "generate" ? (await r.json()).key : ""); onChange(); }
+  }
   const [copied, setCopied] = useState(false); const [editing, setEditing] = useState(false); const [pin, setPin] = useState(""); const [note, setNote] = useState("");
   const link = typeof location !== "undefined" ? `${location.origin}/b/${c.slug}` : `/b/${c.slug}`;
   async function save() {
@@ -110,6 +116,23 @@ function CafeCard({ c }: { c: C }) {
         </div>
       )}
       {note && <p role="status" className="mt-2 text-sm font-bold">{note}</p>}
+      <div className="mt-4 border-t border-line pt-3">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="font-bold">{t.posTitle}</span>
+          <span className={`rounded-full px-2 text-sm font-bold ${c.pos_enabled ? "bg-ok text-white" : "bg-line"}`}>{c.pos_enabled ? `✓ ${t.posOn}` : t.posOff}</span>
+          <button className="btn btn-ghost !min-h-10 !text-sm" onClick={() => pos("generate")}>{c.pos_enabled ? t.posRotate : t.posGenerate}</button>
+          {c.pos_enabled && <button className="btn btn-amber !min-h-10 !text-sm" onClick={() => pos("revoke")}>{t.posRevoke}</button>}
+        </div>
+        {posKey && (
+          <div className="fade-up mt-2 rounded-xl bg-line p-3 text-sm" dir="ltr">
+            <p className="font-bold" dir="auto">{t.posShownOnce}</p>
+            <code className="my-1 block break-all select-all">{posKey}</code>
+            <button className="btn btn-ghost !min-h-9 !text-sm" onClick={async () => { await navigator.clipboard?.writeText(posKey); setKeyCopied(true); setTimeout(() => setKeyCopied(false), 1500); }}>{keyCopied ? t.copied : t.copyKey}</button>
+            <p className="mt-2 font-bold" dir="auto">{t.posEndpoint}</p>
+            <code className="block break-all select-all">{typeof location !== "undefined" ? location.origin : ""}/api/pos/{c.slug}/orders</code>
+          </div>
+        )}
+      </div>
     </section>
   );
 }

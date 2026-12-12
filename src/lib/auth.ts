@@ -1,4 +1,4 @@
-import { createHmac, randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
+import { createHash, createHmac, randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
 
 function secret(): string {
   const s = process.env.APP_SECRET;
@@ -64,4 +64,19 @@ export function checkOwnerSession(cookie: string | undefined): boolean {
   if (!cookie || !ownerEnabled()) return false;
   const p = readToken<{ owner?: boolean; exp: number }>(cookie);
   return !!p && p.owner === true && p.exp > Date.now();
+}
+
+// ---- POS webhook API keys ----
+// Keys are 256-bit random, so a plain SHA-256 is enough to store them safely (no salt/slow hash needed). Shown once, never stored in clear.
+export const newPosKey = () => `rk_${randomBytes(32).toString("base64url")}`;
+export const hashPosKey = (key: string) => createHash("sha256").update(key).digest("hex");
+export function posKeyOk(key: string, storedHash: string | null | undefined): boolean {
+  if (!storedHash || !key) return false;
+  const a = Buffer.from(hashPosKey(key)), b = Buffer.from(storedHash);
+  return a.length === b.length && timingSafeEqual(a, b);
+}
+export function bearerKey(req: Request): string {
+  const h = req.headers.get("authorization");
+  if (h && /^bearer\s+/i.test(h)) return h.replace(/^bearer\s+/i, "").trim();
+  return req.headers.get("x-api-key")?.trim() ?? "";
 }

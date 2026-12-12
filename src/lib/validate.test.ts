@@ -18,3 +18,24 @@ describe("validate", () => {
     expect(cleanName("   ")).toBeNull(); expect(cleanName("x".repeat(61))).toBeNull(); expect(cleanName(5)).toBeNull();
   });
 });
+
+import { cleanFirstName, parseReceipt } from "./validate";
+import { bearerKey, hashPosKey, newPosKey, posKeyOk } from "./auth";
+describe("POS helpers", () => {
+  it("parseReceipt: number or digit string, int4 range; undefined if absent; null if invalid", () => {
+    expect(parseReceipt(1234)).toBe(1234); expect(parseReceipt(" 77 ")).toBe(77); expect(parseReceipt("100234")).toBe(100234);
+    expect(parseReceipt(undefined)).toBeUndefined(); expect(parseReceipt("")).toBeUndefined(); expect(parseReceipt(null)).toBeUndefined();
+    [0, -1, 1.5, "12a", "1e3", 2147483648, "99999999999", {}, true].forEach((v) => expect(parseReceipt(v)).toBeNull());
+  });
+  it("cleanFirstName trims and caps at 20", () => { expect(cleanFirstName("  Sara ")).toBe("Sara"); expect(cleanFirstName("x".repeat(50))).toHaveLength(20); expect(cleanFirstName("  ")).toBeNull(); expect(cleanFirstName(3)).toBeNull(); });
+  it("POS keys: hashed at rest, verified in constant time, wrong/empty/none rejected", () => {
+    const k = newPosKey(); expect(k).toMatch(/^rk_[A-Za-z0-9_-]{40,}$/);
+    const h = hashPosKey(k); expect(h).not.toContain(k); expect(posKeyOk(k, h)).toBe(true);
+    expect(posKeyOk(newPosKey(), h)).toBe(false); expect(posKeyOk("", h)).toBe(false); expect(posKeyOk(k, null)).toBe(false); expect(posKeyOk(k, undefined)).toBe(false);
+  });
+  it("bearerKey reads Authorization Bearer or X-API-Key", () => {
+    expect(bearerKey(new Request("http://x", { headers: { authorization: "Bearer abc" } }))).toBe("abc");
+    expect(bearerKey(new Request("http://x", { headers: { "x-api-key": "def" } }))).toBe("def");
+    expect(bearerKey(new Request("http://x"))).toBe("");
+  });
+});

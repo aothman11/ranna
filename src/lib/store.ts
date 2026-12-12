@@ -7,12 +7,15 @@ import { hashPin } from "./auth";
 import { MemoryThrottle } from "./throttleMemory";
 import type { Order } from "./status";
 
-export interface Cafe { id: string; slug: string; name: string; staff_pin_hash: string; settings: { wait_warn_min?: number } }
+export interface Cafe { id: string; slug: string; name: string; staff_pin_hash: string; pos_key_hash?: string | null; settings: { wait_warn_min?: number } }
 
 export interface StatRow { business_date: string; created_at: string; scanned_at: string | null; ready_at: string | null; status: string }
 export const STATS_RETENTION_DAYS = 90;
 
 export interface Store {
+  /** Create with an externally supplied receipt number (POS). Race-safe: if it already exists, returns the existing order. */
+  createOrderWithNumber(cafeId: string, businessDate: string, receipt: number, name: string | null): Promise<Order>;
+  setCafePosKey(id: string, keyHash: string | null): Promise<boolean>;
   throttleLocked(key: string): Promise<boolean>;
   throttleFail(key: string, max: number, lockSec: number): Promise<void>;
   throttleClear(key: string): Promise<void>;
@@ -49,6 +52,14 @@ async function save(db: Db) { await fs.mkdir(path.dirname(FILE), { recursive: tr
 
 const devThrottle = new MemoryThrottle();
 const fileStore: Store = {
+  createOrderWithNumber: (cafeId, bd, n, name) => serial(async () => {
+    const db = await load();
+    const ex = db.orders.find((o) => o.cafe_id === cafeId && o.business_date === bd && o.receipt_number === n);
+    if (ex) return ex;
+    const o: Order = { id: randomUUID(), cafe_id: cafeId, receipt_number: n, business_date: bd, customer_name: name, items_text: null, status: "preparing", prev_status: null, created_at: new Date().toISOString(), scanned_at: null, ready_at: null, delivered_at: null, last_action_at: null, rings: 0 };
+    db.orders.push(o); await save(db); return o;
+  }),
+  setCafePosKey: (id, h) => serial(async () => { const db = await load(); const c = db.cafes.find((x) => x.id === id); if (!c) return false; c.pos_key_hash = h; await save(db); return true; }),
   throttleLocked: async (k) => devThrottle.locked(k),
   throttleFail: async (k, m, l) => devThrottle.fail(k, m, l),
   throttleClear: async (k) => devThrottle.clear(k),
@@ -92,6 +103,8 @@ function supabaseStore(url: string, key: string): Store {
   const sb = createClient(url, key, { auth: { persistSession: false } });
   const ok = <T,>(r: { data: T | null; error: { message: string } | null }) => { if (r.error) throw new Error(r.error.message); return r.data; };
   return {
+    createOrderWithNumber: async (cafeId, bd, n, name) => ok(await sb.rpc("create_order_with_number", { p_cafe: cafeId, p_date: bd, p_number: n, p_name: name })) as unknown as Order,
+    setCafePosKey: async (id, h) => { const r = await sb.from("cafes").update({ pos_key_hash: h }).eq("id", id).select("id"); if (r.error) throw new Error(r.error.message); return (r.data?.length ?? 0) > 0; },
     throttleLocked: async (key) => Boolean(ok(await sb.rpc("throttle_locked", { p_key: key }))),
     throttleFail: async (key, max, lockSec) => { ok(await sb.rpc("throttle_fail", { p_key: key, p_max: max, p_lock_s: lockSec })); },
     throttleClear: async (key) => { const r = await sb.from("login_throttle").delete().eq("key", key); if (r.error) throw new Error(r.error.message); },
