@@ -5,7 +5,7 @@ import { Cup } from "@/components/Art";
 import { useLang } from "@/components/LangProvider";
 import { isNewPin, isSlug } from "@/lib/validate";
 
-type C = { id: string; slug: string; name: string; pos_enabled: boolean; today: number; orders7: number; avgPrepMin: number | null; adoptionPct: number | null };
+type C = { id: string; slug: string; name: string; pos_enabled: boolean; paused: boolean; warn: number; today: number; orders7: number; avgPrepMin: number | null; adoptionPct: number | null };
 const post = (url: string, body?: unknown) => fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body ?? {}) });
 const randPin = () => String(crypto.getRandomValues(new Uint32Array(1))[0] % 1000000).padStart(6, "0");
 
@@ -28,6 +28,11 @@ export default function Owner() {
         <div className="flex items-center gap-2"><Cup className="size-10" /><h1 className="text-2xl font-extrabold">{t.brand} · {t.ownerTitle}</h1></div>
         <div className="flex items-center gap-2"><LangToggle /><button className="btn btn-ghost" onClick={async () => { await post("/api/owner/logout"); setAuthed(false); }}>{t.signOut}</button></div>
       </header>
+      <section className="mb-4 grid grid-cols-3 gap-3" aria-label="summary">
+        {[[t.summaryCafes, cafes?.length ?? 0], [t.summaryToday, cafes?.reduce((a, c) => a + c.today, 0) ?? 0], [t.summary7, cafes?.reduce((a, c) => a + c.orders7, 0) ?? 0]].map(([l, v]) => (
+          <div key={l as string} className="card fade-up p-3 text-center"><p className="text-xs text-muted">{l}</p><p className="text-3xl font-extrabold tabular-nums">{v}</p></div>
+        ))}
+      </section>
       <AddCafe onDone={load} />
       <h2 className="mb-3 mt-6 text-lg font-extrabold">{t.ownerCafes} <span className="rounded-full bg-line px-2 text-sm">{cafes?.length ?? 0}</span></h2>
       {cafes?.length === 0 && <p className="text-muted">{t.noCafes}</p>}
@@ -89,7 +94,13 @@ function CafeCard({ c, onChange }: { c: C; onChange: () => void }) {
   async function pos(action: "generate" | "revoke") {
     if (action === "revoke" && !confirm(t.posRevokeConfirm)) return;
     const r = await post(`/api/owner/cafes/${c.id}`, { pos: action });
-    if (r.ok) { setPosKey(action === "generate" ? (await r.json()).key : ""); onChange(); }
+    if (r.ok) { setPosKey(action === "generate" ? (await r.json()).key : ""); setPosErr(""); onChange(); }
+    else setPosErr((await r.json().catch(() => ({}))).error === "setup_needed" ? t.setupNeeded : t.serverError);
+  }
+  const [posErr, setPosErr] = useState(""); const [warn, setWarn] = useState(String(c.warn)); const [setMsg, setSetMsg] = useState("");
+  async function saveSettings(body: { warn?: number; paused?: boolean }) {
+    const r = await post(`/api/owner/cafes/${c.id}`, body);
+    setSetMsg(r.ok ? t.saved : t.invalidFields); if (r.ok) onChange();
   }
   const [copied, setCopied] = useState(false); const [editing, setEditing] = useState(false); const [pin, setPin] = useState(""); const [note, setNote] = useState("");
   const link = typeof location !== "undefined" ? `${location.origin}/b/${c.slug}` : `/b/${c.slug}`;
@@ -100,7 +111,7 @@ function CafeCard({ c, onChange }: { c: C; onChange: () => void }) {
   const kv: [string, string][] = [[t.today, String(c.today)], [t.orders7, String(c.orders7)], [t.kAvg, c.avgPrepMin === null ? "—" : t.min(c.avgPrepMin)], [t.kAdoption, c.adoptionPct === null ? "—" : `${c.adoptionPct}%`]];
   return (
     <section className="card card-in p-4">
-      <div className="mb-3"><h3 className="text-xl font-extrabold" dir="auto">{c.name}</h3><p className="text-sm text-muted" dir="ltr">/b/{c.slug}</p></div>
+      <div className="mb-3"><h3 className="flex items-center gap-2 text-xl font-extrabold" dir="auto">{c.name}{c.paused && <span className="rounded-full bg-warn px-2 text-sm text-white">⏸ {t.pausedBadge}</span>}</h3><p className="text-sm text-muted" dir="ltr">/b/{c.slug}</p></div>
       <dl className="mb-3 grid grid-cols-2 gap-2">{kv.map(([k, v]) => <div key={k} className="rounded-xl bg-line/50 p-2"><dt className="text-xs text-muted">{k}</dt><dd className="text-xl font-extrabold tabular-nums">{v}</dd></div>)}</dl>
       <div className="flex flex-wrap gap-2">
         <a className="btn btn-ghost !min-h-11 grid place-items-center !text-base" href={`/b/${c.slug}`}>{t.openBoard}</a>
@@ -116,6 +127,13 @@ function CafeCard({ c, onChange }: { c: C; onChange: () => void }) {
         </div>
       )}
       {note && <p role="status" className="mt-2 text-sm font-bold">{note}</p>}
+      <div className="mt-4 flex flex-wrap items-end gap-2 border-t border-line pt-3">
+        <label className="text-sm">{t.warnLabel}
+          <span className="flex gap-2"><input className="min-h-10 w-20 rounded-xl border-2 border-line bg-card px-2 text-center" dir="ltr" inputMode="numeric" value={warn} onChange={(e) => setWarn(e.target.value.replace(/\D/g, "").slice(0, 3))} />
+          <button className="btn btn-ghost !min-h-10 !text-sm" disabled={!(Number(warn) >= 1 && Number(warn) <= 120)} onClick={() => saveSettings({ warn: Number(warn) })}>{t.save}</button></span></label>
+        <button className={`btn !min-h-10 !text-sm ${c.paused ? "" : "btn-amber"}`} onClick={() => saveSettings({ paused: !c.paused })}>{c.paused ? t.resumeCafe : t.pauseCafe}</button>
+        {setMsg && <span role="status" className="text-sm font-bold">{setMsg}</span>}
+      </div>
       <div className="mt-4 border-t border-line pt-3">
         <div className="flex flex-wrap items-center gap-2">
           <span className="font-bold">{t.posTitle}</span>
@@ -123,6 +141,7 @@ function CafeCard({ c, onChange }: { c: C; onChange: () => void }) {
           <button className="btn btn-ghost !min-h-10 !text-sm" onClick={() => pos("generate")}>{c.pos_enabled ? t.posRotate : t.posGenerate}</button>
           {c.pos_enabled && <button className="btn btn-amber !min-h-10 !text-sm" onClick={() => pos("revoke")}>{t.posRevoke}</button>}
         </div>
+        {posErr && <p role="alert" className="mt-2 text-sm font-bold text-warn">{posErr}</p>}
         {posKey && (
           <div className="fade-up mt-2 rounded-xl bg-line p-3 text-sm" dir="ltr">
             <p className="font-bold" dir="auto">{t.posShownOnce}</p>

@@ -11,6 +11,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ cafe: s
   const rules = staffRules(slug, clientIp(req));
   if (await isLocked(rules)) return json({ error: "too_many_attempts" }, 429);
   const cafe = await getStore().getCafeBySlug(slug);
+  if (cafe?.settings?.paused) return json({ error: "paused" }, 403);
   if (!cafe || typeof pin !== "string" || !isLoginPin(pin) || !verifyPin(pin, cafe.staff_pin_hash)) {
     await recordFailure(rules);
     return json({ error: "bad_pin" }, 401);

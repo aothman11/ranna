@@ -7,7 +7,7 @@ import { useLang } from "@/components/LangProvider";
 import { useNow } from "@/lib/useNow";
 import { shouldAlertNext } from "@/lib/status";
 
-type V = { receipt_number: number; status: "preparing" | "ready" | "delivered" | "cancelled"; ahead: number; scanned_at: string | null; ready_at: string | null; rings: number; now: string };
+type V = { cafe_slug: string | null; receipt_number: number; status: "preparing" | "ready" | "delivered" | "cancelled"; ahead: number; scanned_at: string | null; ready_at: string | null; rings: number; now: string };
 const POLL_MS = 3000;
 
 function tones(ctx: AudioContext, freqs: number[], gap: number, peak: number, len: number) {
@@ -97,7 +97,7 @@ export default function Tracker({ token }: { token: string }) {
     </main>
   );
 
-  if (v.status === "delivered") return <Shell><p className="pop text-7xl">☕</p><h1 className="fade-up mt-3 text-2xl font-extrabold">{t.deliveredTitle(v.receipt_number)}</h1><p className="fade-up-2 mt-2 text-muted">{t.enjoy}</p></Shell>;
+  if (v.status === "delivered") return <Shell><p className="pop text-7xl">☕</p><h1 className="fade-up mt-3 text-2xl font-extrabold">{t.deliveredTitle(v.receipt_number)}</h1><p className="fade-up-2 mt-2 text-muted">{t.enjoy}</p>{v.cafe_slug && <a href={`/c/${v.cafe_slug}`} className="btn fade-up-3 mt-8 inline-grid place-items-center px-8">{t.trackAnother}</a>}</Shell>;
 
   if (!started) return (
     <Shell>

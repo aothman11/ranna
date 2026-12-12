@@ -93,7 +93,7 @@ export default function Board({ slug }: { slug: string }) {
 
       {tab === "active" ? (
         <div className="grid flex-1 grid-cols-1 gap-3 md:grid-cols-2">
-          <Column title={t.colPrep} count={lists.prep.length} tone="prep" empty={q ? t.noMatch : t.empty}>
+          <Column title={t.colPrep} count={lists.prep.length} tone="prep" empty={q ? t.noMatch : t.empty} hint={!q && lists.counts.active === 0 ? t.emptyHint : undefined}>
             {lists.prep.map((o) => <Card key={o.id} o={o} tNow={tNow} warn={data.cafe.warn} onUndo={() => act(o.id, "undo")} onCancel={() => act(o.id, "cancel")} main={{ label: t.btnReady, cls: "btn-ok", run: () => act(o.id, "ready") }} />)}
           </Column>
           <Column title={t.colReady} count={lists.ready.length} tone="ready" empty={q ? t.noMatch : t.empty}>
@@ -123,12 +123,12 @@ export default function Board({ slug }: { slug: string }) {
   );
 }
 
-function Column({ title, count, tone, empty, children }: { title: string; count: number; tone: "prep" | "ready" | "served"; empty: string; children: React.ReactNode }) {
+function Column({ title, count, tone, empty, hint, children }: { title: string; count: number; tone: "prep" | "ready" | "served"; empty: string; hint?: string; children: React.ReactNode }) {
   const dot = tone === "ready" ? "bg-ok" : tone === "prep" ? "bg-warn" : "bg-muted";
   return (
     <section className="card p-3">
       <h2 className="mb-3 flex items-center gap-2 text-lg font-extrabold"><span className={`size-3 rounded-full ${dot}`} aria-hidden="true" />{title}<span className="rounded-full bg-line px-2 text-sm tabular-nums">{count}</span></h2>
-      {count === 0 ? <p className="py-8 text-center text-muted">{empty}</p> : <div className="flex flex-col gap-3">{children}</div>}
+      {count === 0 ? <div className="py-8 text-center text-muted"><Cup className="mx-auto mb-2 size-14 opacity-50" /><p className="font-bold">{empty}</p>{hint && <p className="mt-1 text-sm">{hint}</p>}</div> : <div className="flex flex-col gap-3">{children}</div>}
     </section>
   );
 }
@@ -139,17 +139,18 @@ function Card({ o, tNow, warn, main, onUndo, onCancel, onRing, frozen }: { o: O;
   const late = !frozen && mins >= warn;
   const undo = !frozen && canUndo(o, new Date(tNow));
   const rang = Math.max(0, (o.rings ?? 0) - 1);
+  const [sent, setSent] = useState(false);
   return (
     <div className={`card-in rounded-2xl bg-card p-3 ${late ? "glow border-2 border-warn" : "border border-line"} ${o.status === "ready" ? "border-s-8 border-s-ok" : ""}`}>
       <div className="mb-2 flex items-center justify-between">
-        <span className="text-4xl font-extrabold tabular-nums" dir="ltr">#{o.receipt_number}</span>
+        <span className="flex items-center gap-2"><span className="text-4xl font-extrabold tabular-nums" dir="ltr">#{o.receipt_number}</span>{o.scanned_at && o.status !== "delivered" && o.status !== "cancelled" && <span role="img" aria-label={t.scannedAria} title={t.scannedAria} className="text-xl">📱</span>}</span>
         <span className={`rounded-full px-3 py-1 text-sm font-bold ${late ? "bg-warn text-white" : "bg-line"}`}>{late ? "⚠ " : ""}{t.min(mins)}</span>
       </div>
       {o.customer_name && <p className="mb-2 text-muted">{o.customer_name}</p>}
       {rang > 0 && <p className="mb-2 text-sm font-bold text-warn">🔔 {t.rang(rang)}</p>}
       <div className="flex flex-wrap gap-2">
         <button className={`btn flex-1 ${main.cls}`} onClick={main.run}>{main.label}</button>
-        {onRing && <button className="btn btn-amber" onClick={onRing}>{t.ring}</button>}
+        {onRing && <button className="btn btn-amber" onClick={() => { onRing(); setSent(true); setTimeout(() => setSent(false), 1500); }}>{sent ? "✓ " : ""}{t.ring}</button>}
         {undo && <button className="btn btn-ghost" onClick={onUndo}>{t.undo}</button>}
         {!undo && onCancel && <button className="btn btn-ghost" aria-label={t.cancelAria} onClick={() => confirm(t.cancelConfirm) && onCancel()}>✕</button>}
       </div>
@@ -162,7 +163,7 @@ function Login({ slug, onDone }: { slug: string; onDone: () => void }) {
   const [pin, setPin] = useState(""); const [err, setErr] = useState(""); const [shake, setShake] = useState(0);
   async function submit(p: string) {
     const r = await fetch(`/api/b/${slug}/login`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ pin: p }) });
-    if (r.ok) onDone(); else { setErr(r.status === 429 ? t.tooMany : r.status >= 500 ? t.serverError : t.badPin); setPin(""); setShake((n) => n + 1); }
+    if (r.ok) onDone(); else { setErr(r.status === 429 ? t.tooMany : r.status === 403 ? t.paused : r.status >= 500 ? t.serverError : t.badPin); setPin(""); setShake((n) => n + 1); }
   }
   function press(d: string) { if (pin.length >= 6) return; setPin(pin + d); setErr(""); }
   return (

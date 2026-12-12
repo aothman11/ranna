@@ -12,7 +12,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ cafe: s
   if (await isLocked(rules)) return json({ error: "too_many_attempts" }, 429);
   const store = getStore();
   const cafe = await store.getCafeBySlug(slug);
-  const o = cafe && Number.isInteger(n) && n > 0 ? await store.findByNumber(cafe.id, businessDate(), n) : null;
+  const o = cafe && !cafe.settings?.paused && Number.isInteger(n) && n > 0 ? await store.findByNumber(cafe.id, businessDate(), n) : null;
   if (!o) { await recordFailure(rules); return json({ error: "not_found" }, 404); }
   return json({ token: makeToken({ o: o.id, d: o.business_date }) });
 }

@@ -11,7 +11,7 @@ export async function GET() {
   const cafes = await Promise.all((await store.listCafes()).map(async (c) => {
     const rows = await store.statRows(c.id, since);
     const s7 = computeStats(rows, c.settings.wait_warn_min ?? 8);
-    return { id: c.id, slug: c.slug, name: c.name, pos_enabled: !!c.pos_key_hash, today: rows.filter((r) => r.business_date === today && r.status !== "cancelled").length, orders7: s7.total, avgPrepMin: s7.avgPrepMin, adoptionPct: s7.adoptionPct };
+    return { id: c.id, slug: c.slug, name: c.name, pos_enabled: !!c.pos_key_hash, paused: !!c.settings.paused, warn: c.settings.wait_warn_min ?? 8, today: rows.filter((r) => r.business_date === today && r.status !== "cancelled").length, orders7: s7.total, avgPrepMin: s7.avgPrepMin, adoptionPct: s7.adoptionPct };
   }));
   return json({ cafes }); // never includes PIN hashes
 }

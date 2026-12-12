@@ -42,3 +42,5 @@ body { background:radial-gradient(120% 80% at 50% -10%, var(--bg2), var(--bg) 60
 .pulse { animation:pulse-ring 1.6s ease-in-out infinite; }
 .node-pulse { animation:node-pulse 1.8s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation:none !important; transition:none !important; } }
+
+:focus-visible { outline:3px solid var(--accent2); outline-offset:2px; border-radius:.5rem; }

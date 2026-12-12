@@ -10,5 +10,6 @@ export async function posAuth(req: Request, slug: string): Promise<{ cafe: Cafe 
   const cafe = await getStore().getCafeBySlug(slug);
   if (!cafe || !posKeyOk(bearerKey(req), cafe.pos_key_hash)) { await recordFailure(rules); return { res: json({ error: "unauthorized" }, 401) }; }
   await clearFailures(rules.slice(0, 1));
+  if (cafe.settings?.paused) return { res: json({ error: "paused" }, 403) };
   return { cafe };
 }
